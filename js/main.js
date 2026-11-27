@@ -162,11 +162,19 @@
   function initHeader() {
     const header = $('.site-header');
     const mini = $('[data-mini-header]');
+    const threadLine = $('[data-thread-line]');
+    const threadNeedle = $('[data-thread-needle]');
     const miniLinks = mini ? $$('a, button', mini) : [];
     let miniOn = false;
     let ticking = false;
     const update = () => {
       const past = window.scrollY > header.offsetTop + header.offsetHeight + 40;
+      if (threadLine) {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        threadLine.style.transform = `scaleY(${progress})`;
+        threadNeedle.style.transform = `translateY(${progress * window.innerHeight}px) rotate(135deg)`;
+      }
       if (mini && past !== miniOn) {
         miniOn = past;
         mini.classList.toggle('is-visible', past);
@@ -1133,53 +1141,22 @@
      12. Home, pesquisa, newsletter e animações
      ============================================================= */
   function renderHome() {
-    // Vestidos do ateliê: um destaque grande e quatro peças ao redor
-    const dressGrid = $('[data-dress-grid]');
-    if (dressGrid) renderGrid(dressGrid, catalog.byCategory('vestidos').slice(0, 5));
+    // Prateleiras (carrosséis) no ritmo de vitrine
+    const shelves = {
+      vestidos: catalog.byCategory('vestidos'),
+      complementos: [...catalog.byCategory('bijuterias'), ...catalog.byCategory('acessorios')],
+    };
+    $$('[data-shelf]').forEach((track) => renderGrid(track, shelves[track.dataset.shelf] || []));
 
-    // Vitrine
-    const tabs = $$('[data-featured-tabs] [role="tab"]');
-    const grid = $('[data-featured-grid]');
-    let swapTimer;
-    const showFeatured = (filter, animate) => {
-      const featured = catalog.featured();
-      const list = filter === 'todos' ? featured : catalog.byCategory(filter);
-      clearTimeout(swapTimer);
-      if (!animate || reducedMotion.matches) return renderGrid(grid, list.slice(0, 8));
-      // Troca de conteúdo no mesmo contêiner: sai, entra — sem escalonar os cards
-      grid.classList.add('is-swapping');
-      swapTimer = setTimeout(() => {
-        renderGrid(grid, list.slice(0, 8));
-        grid.classList.remove('is-swapping');
-      }, 200);
-    };
-    tabs.forEach((tab, i) => {
-      tab.id = `ftab-${tab.dataset.filter}`;
-      tab.setAttribute('aria-controls', 'featured-panel');
-      tab.tabIndex = i === 0 ? 0 : -1;
-    });
-    grid.id = 'featured-panel';
-    grid.setAttribute('role', 'tabpanel');
-    const select = (tab, animate = true) => {
-      tabs.forEach((t) => {
-        const on = t === tab;
-        t.setAttribute('aria-selected', String(on));
-        t.tabIndex = on ? 0 : -1;
-      });
-      grid.setAttribute('aria-labelledby', tab.id);
-      showFeatured(tab.dataset.filter, animate);
-    };
-    tabs.forEach((tab, i) => {
-      tab.addEventListener('click', () => select(tab));
-      tab.addEventListener('keydown', (e) => {
-        const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (!dir) return;
-        const next = tabs[(i + dir + tabs.length) % tabs.length];
-        next.focus();
-        select(next, false); // ação de teclado: sem animação
-      });
-    });
-    select(tabs[0], false);
+    // Atalhos de complementos com ícones
+    const chips = $('[data-complement-chips]');
+    if (chips) {
+      const ICONS = { brincos: 'earring', colares: 'necklace', pulseiras: 'bracelet', aneis: 'ring', conjuntos: 'sparkle' };
+      chips.innerHTML =
+        catalog.getCategory('bijuterias').types
+          .map((t) => `<li><a class="chip-link" href="#/colecao/bijuterias?tipo=${t.id}">${icon(ICONS[t.id] || 'sparkle', 32)}${esc(t.name)}</a></li>`)
+          .join('') + `<li><a class="chip-link" href="#/colecao/acessorios">${icon('handbag', 32)}Bolsas</a></li>`;
+    }
 
     // Complementos: lista com ícones delicados; a foto ao lado acompanha o item ativo
     const stage = $('[data-complement-stage]');
@@ -1215,6 +1192,150 @@
         link.addEventListener('mouseenter', () => activate(link));
         link.addEventListener('focus', () => activate(link));
       });
+    }
+  }
+
+  /* Prateleiras: setas que rolam a vitrine (rolagem nativa com snap) */
+  function initCarousels() {
+    $$('[data-carousel]').forEach((root) => {
+      const track = $('[data-carousel-track]', root);
+      const prev = $('[data-carousel-prev]', root);
+      const next = $('[data-carousel-next]', root);
+      if (!track || !prev || !next) return;
+      const update = () => {
+        prev.disabled = track.scrollLeft <= 4;
+        next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      };
+      const step = (dir) => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+      prev.addEventListener('click', () => step(-1));
+      next.addEventListener('click', () => step(1));
+      track.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      // recalcula quando a vitrine muda de tamanho (fontes, imagens, troca de view)
+      if ('ResizeObserver' in window) new ResizeObserver(update).observe(track);
+      update();
+    });
+  }
+
+  /* Lookbook: livro que vira as páginas (desktop) e páginas deslizantes (celular) */
+  function initLookbook() {
+    const root = $('[data-book]');
+    const data = config.lookbook;
+    if (!root || !data || !data.chapters || !data.chapters.length) return;
+    const stage = $('[data-book-stage]', root);
+    const leftEl = $('[data-book-left]', root);
+    const rightEl = $('[data-book-right]', root);
+    const prevBtn = $('[data-book-prev]', root);
+    const nextBtn = $('[data-book-next]', root);
+    const dots = $('[data-book-dots]', root);
+    const status = $('[data-book-status]', root);
+    const chapters = data.chapters;
+    const last = chapters.length; // índice da página dupla final
+    const sig = $('#sig-feito') ? `<svg class="handwrite" viewBox="${$('#sig-feito').getAttribute('viewBox')}" aria-hidden="true"><use href="#sig-feito"/></svg>` : '';
+    let idx = -1; // -1 = livro fechado (capa)
+    let busy = false;
+
+    const cover = () => `
+      <div class="bp-cover">
+        <span class="bp-cover__brand">ACSA</span>
+        <span class="bp-cover__title">${esc(data.title)}</span>
+        ${sig}
+        <span class="bp-cover__hint">Abrir o livro ${icon('arrow', 16)}</span>
+      </div>`;
+    const photo = (c) => `<div class="bp-photo"><img src="${esc(c.image)}" alt="${esc(c.alt)}" loading="lazy" decoding="async"></div>`;
+    const text = (c) => `
+      <div class="bp-text">
+        <p class="eyebrow">Capítulo</p>
+        <h3 class="bp-title">${esc(c.title)}</h3>
+        <p class="bp-sub">${esc(c.subtitle)}</p>
+        <span class="bp-ornament" aria-hidden="true"></span>
+        <p class="bp-body">${esc(c.text)}</p>
+        <a class="link-arrow" href="${esc(c.link)}">${esc(c.linkLabel)} ${icon('arrow')}</a>
+      </div>`;
+    const endLeft = () => `<div class="bp-end">${sig}<p>Fim deste capítulo.</p></div>`;
+    const endRight = () => `
+      <div class="bp-text">
+        <p class="eyebrow">Continua</p>
+        <h3 class="bp-title">O catálogo continua</h3>
+        <p class="bp-sub">cada vestido, uma história</p>
+        <span class="bp-ornament" aria-hidden="true"></span>
+        <p class="bp-body">Veja todos os modelos, escolha o seu e envie a solicitação de pedido direto para o ateliê.</p>
+        <a class="link-arrow" href="#/colecao/vestidos">Ver todos os vestidos ${icon('arrow')}</a>
+      </div>`;
+    const leftOf = (i) => (i < 0 ? '<div class="bp-blank"></div>' : i === last ? endLeft() : photo(chapters[i]));
+    const rightOf = (i) => (i < 0 ? cover() : i === last ? endRight() : text(chapters[i]));
+    const label = (i) => (i < 0 ? 'Capa do lookbook' : i === last ? 'Página final' : `Capítulo: ${chapters[i].title}`);
+
+    dots.innerHTML = Array.from({ length: last + 2 }, () => '<span></span>').join('');
+    const render = () => {
+      leftEl.innerHTML = leftOf(idx);
+      rightEl.innerHTML = rightOf(idx);
+      stage.classList.toggle('is-closed', idx < 0);
+      prevBtn.disabled = idx < 0;
+      nextBtn.disabled = idx >= last;
+      $$('span', dots).forEach((d, n) => d.classList.toggle('is-active', n === idx + 1));
+      status.textContent = label(idx);
+    };
+
+    const go = (dir, animate = true) => {
+      const target = idx + dir;
+      if (busy || target < -1 || target > last) return;
+      if (!animate || reducedMotion.matches || typeof stage.animate !== 'function') {
+        idx = target;
+        render();
+        return;
+      }
+      busy = true;
+      const leaf = document.createElement('div');
+      leaf.className = `book__leaf book__leaf--${dir > 0 ? 'next' : 'prev'}`;
+      leaf.innerHTML = dir > 0
+        ? `<div class="book__leaf-face book__leaf-face--front">${rightOf(idx)}</div><div class="book__leaf-face book__leaf-face--back">${leftOf(target)}</div>`
+        : `<div class="book__leaf-face book__leaf-face--front">${leftOf(idx)}</div><div class="book__leaf-face book__leaf-face--back">${rightOf(target)}</div>`;
+      // por baixo da folha, já aparece o que fica revelado
+      if (dir > 0) rightEl.innerHTML = rightOf(target);
+      else leftEl.innerHTML = leftOf(target);
+      stage.appendChild(leaf);
+      stage.classList.toggle('is-closed', target < 0);
+      // folha virando: movimento na tela → ease-in-out
+      const anim = leaf.animate(
+        [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${dir > 0 ? -180 : 180}deg)` }],
+        { duration: 800, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' }
+      );
+      anim.onfinish = () => {
+        idx = target;
+        render();
+        leaf.remove();
+        busy = false;
+      };
+    };
+
+    prevBtn.addEventListener('click', () => go(-1));
+    nextBtn.addEventListener('click', () => go(1));
+    rightEl.addEventListener('click', (e) => { if (!e.target.closest('a')) go(1); });
+    leftEl.addEventListener('click', (e) => { if (!e.target.closest('a') && idx >= 0) go(-1); });
+    // teclado: troca imediata, sem animação
+    stage.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1, false); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1, false); }
+    });
+    // arrastar para virar (mouse ou caneta)
+    let startX = null;
+    stage.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+    stage.addEventListener('pointerup', (e) => {
+      if (startX === null) return;
+      const dx = e.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+    });
+    render();
+
+    // Versão celular: capa + capítulos + final, deslizando lado a lado
+    const mobile = $('[data-book-mobile]', root);
+    if (mobile) {
+      mobile.innerHTML =
+        `<li>${cover().replace('Abrir o livro', 'Deslize para folhear')}</li>` +
+        chapters.map((c) => `<li><div class="bp-m-photo"><img src="${esc(c.image)}" alt="${esc(c.alt)}" loading="lazy" decoding="async"></div>${text(c)}</li>`).join('') +
+        `<li>${endRight()}</li>`;
     }
   }
 
@@ -1447,7 +1568,7 @@
   /* Entrada suave das seções */
   let revealObserver = null;
   function observeReveals(root) {
-    const items = $$('[data-reveal]:not(.is-visible), [data-reveal-img]:not(.is-visible), [data-reveal-seq]:not(.is-visible)', root);
+    const items = $$('[data-reveal]:not(.is-visible), [data-reveal-img]:not(.is-visible), [data-reveal-seq]:not(.is-visible), [data-seam]:not(.is-visible)', root);
     if (!('IntersectionObserver' in window) || reducedMotion.matches) {
       items.forEach((el) => el.classList.add('is-visible'));
       return;
@@ -1484,9 +1605,11 @@
     initSearch();
     initNewsletter();
     initAnnounce();
+    renderHome();
+    initCarousels();
+    initLookbook();
     initTitles();
     requestAnimationFrame(() => requestAnimationFrame(() => $('.hero__signature')?.classList.add('is-visible')));
-    renderHome();
     window.addEventListener('hashchange', route);
     route();
   }

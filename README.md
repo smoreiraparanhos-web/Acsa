@@ -20,6 +20,16 @@ Feito em HTML5, CSS3 e JavaScript puro, sem frameworks, sem build e sem dependê
 - **Faixa superior animada:** uma agulha atravessa cada frase e "costura" o texto e o pesponto; as frases se
   alternam a cada poucos segundos, pausam com o mouse em cima e respeitam o modo de movimento reduzido.
   As frases ficam em `initAnnounce()`, no `js/main.js`.
+- **Vitrine:** a página segue sempre o mesmo ritmo — banner editorial, prateleira de produtos (carrossel com setas),
+  bloco de história — e um **fio condutor** liga tudo: uma costura que desce pela lateral conforme a rolagem
+  (telas grandes) e pespontos verticais que conectam cada seção à anterior.
+- **Vinho e dourado:** `--wine`, `--gold` e `--gold-light` dão contraste ao rosa e ao branco no lookbook e no rodapé,
+  com degradês suaves entre os tons.
+- **Lookbook em livro:** capa de veludo vinho que se abre; cada capítulo é uma página dupla (foto e texto) que vira
+  com clique, arraste ou setas do teclado. No celular, as páginas deslizam lado a lado. Os capítulos (título, texto,
+  foto e link) ficam em `lookbook` no `js/config.js`.
+- **Toques de cinema:** as etapas de "Como encomendar" são ingressos com picote, e o rodapé é uma ficha de
+  créditos finais (Elenco, Bastidores, Atendimento, Figurino) com a lista de novidades integrada.
 - **Formas:** fotos em arco (janela de ateliê), detalhes em círculo e oval, botões e campos em pílula.
 - **Fotografias do ateliê:** `assets/images/atelie/` reúne as fotos reais (hero, detalhes de renda e babados,
   ocasiões, essência) e as texturas de tule e chiffon usadas no fundo das seções. Na foto das alianças, o convite
