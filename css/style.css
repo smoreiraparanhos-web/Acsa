@@ -964,3 +964,85 @@ textarea.input { border-radius: 20px; }
   .btn--gold:hover { --btn-bg: var(--gold-light); --btn-bd: var(--gold-light); --btn-fg: var(--wine-deep); }
   .credits__row dd a:hover, .credits__bottom a:hover { color: var(--gold-light); }
 }
+
+
+/* =================================================================
+   Refino: vinho delicado, champanhe, ações abaixo do card, livro
+   ================================================================= */
+:root {
+  --wine: #7d3a52;          /* vinho rosado, mais delicado */
+  --wine-2: #8e4660;
+  --wine-deep: #5c2a3d;
+  --gold: #d9b48f;          /* champanhe rosado: linhas e detalhes */
+  --gold-light: #f6e6d2;    /* texto claro dourado sobre o vinho (6,6:1) */
+  --on-wine: #fff6f7;       /* 7,6:1 */
+  --on-wine-muted: #f3d9df; /* 6:1 */
+}
+.btn--gold { --btn-bg: #ecd2b4; --btn-fg: var(--wine-deep); --btn-bd: #ecd2b4; }
+
+/* Lookbook: veludo vinho rosado com brilho suave e textura de tule */
+.lookbook {
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 66%, rgba(255, 205, 220, 0.26), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 12% 90%, rgba(255, 190, 210, 0.14), transparent 70%),
+    linear-gradient(rgba(125, 58, 82, 0.45), rgba(92, 42, 61, 0.45)),
+    url('../assets/images/atelie/textura-tule.webp') center / cover,
+    linear-gradient(180deg, var(--wine-2) 0%, var(--wine) 50%, var(--wine-deep) 100%);
+  background-blend-mode: normal, normal, normal, soft-light, normal;
+}
+.bp-cover { background: radial-gradient(ellipse at 50% 32%, #a65a74, var(--wine) 62%, var(--wine-deep)); }
+
+/* Livro: tipografia que acompanha o tamanho da página (nunca se sobrepõe) */
+.book__page, .book__leaf-face { container-type: size; }
+.bp-text { padding: 9cqi; gap: 0; }
+.bp-text .eyebrow { font-size: clamp(10.5px, 2.2cqi, 12.5px); margin-bottom: 2.4cqi; }
+.bp-title { font-size: clamp(22px, 7.6cqi, 46px); }
+.bp-sub { font-size: clamp(15px, 3.6cqi, 22px); }
+.bp-ornament { margin-top: 3.4cqi; }
+.bp-body { margin-top: 3.4cqi; font-size: clamp(13px, 3cqi, 16px); line-height: 1.7; max-width: 100%; }
+.bp-text .link-arrow { margin-top: 3cqi; }
+.bp-photo { padding: 5cqi; }
+.book__page.is-fresh > * { animation: fade 0.25s ease both; }
+.book-mobile .bp-text { padding: 22px 22px 26px; }
+.book-mobile .bp-title { font-size: 28px; }
+.book-mobile .bp-sub { font-size: 18px; }
+.book-mobile .bp-body { font-size: 15px; margin-top: 14px; }
+.book-mobile .bp-text .eyebrow { font-size: 12px; margin-bottom: 10px; }
+.book-mobile .bp-ornament { margin-top: 14px; }
+.book-mobile .bp-text .link-arrow { margin-top: 12px; }
+
+/* Rodapé: degradê mais delicado e ACSA preenchido em champanhe */
+.credits {
+  background: linear-gradient(180deg, var(--cream) 0, var(--blush) 90px, var(--rose) 240px, #c88a9c 420px, var(--wine-2) 600px, var(--wine) 900px, var(--wine-deep) 100%);
+}
+.credits__glow { background: radial-gradient(ellipse at center, rgba(255, 205, 220, 0.24), transparent 65%); }
+.credits__mark {
+  color: transparent; -webkit-text-stroke: 0;
+  background: linear-gradient(180deg, #fbefe0 0%, #ecd2b4 45%, #d4a983 100%);
+  -webkit-background-clip: text; background-clip: text;
+  font-weight: 600; font-variation-settings: 'opsz' 18;
+  filter: drop-shadow(0 10px 24px rgba(40, 10, 20, 0.25));
+}
+
+/* Cards: ações discretas abaixo da peça, nunca por cima da foto */
+.card { display: flex; flex-direction: column; }
+.card__info { flex: 1; }
+.card__actions {
+  position: static; inset: auto; opacity: 1; transform: none; background: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
+  transition: none;
+}
+.card__actions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 0 10px; border-radius: 999px;
+  background: var(--white); border: 1px solid var(--rose-line); color: var(--berry);
+  font-size: 11.5px; letter-spacing: 0.12em;
+}
+.card__actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.card__actions button .btn__label { gap: 8px; }
+.card__quick-touch { display: none !important; }
+@media (hover: none), (pointer: coarse) { .card__actions { display: grid; } }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .card__actions { transition-duration: 0ms; }
+  .card__actions button:hover { background: var(--berry); color: var(--white); border-color: var(--berry); }
+}

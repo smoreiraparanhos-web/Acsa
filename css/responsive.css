@@ -240,3 +240,15 @@
   .credits { background: linear-gradient(180deg, var(--cream) 0, var(--blush) 120px, var(--rose) 420px, var(--rose) 640px, var(--wine-2) 900px, var(--wine) 1200px, var(--wine-deep) 100%); }
   .credits__glow { top: 980px; }
 }
+
+@media (max-width: 860px) {
+  .credits { background: linear-gradient(180deg, var(--cream) 0, var(--blush) 120px, var(--rose) 420px, var(--rose) 620px, #c88a9c 780px, var(--wine-2) 960px, var(--wine) 1260px, var(--wine-deep) 100%); }
+}
+@media (max-width: 600px) {
+  /* no celular, ações só com ícones (rótulo continua para leitores de tela) */
+  .card__action-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .card__actions button { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .card__tag { left: 50%; top: 12px; transform: translateX(-50%); }
+}

@@ -219,11 +219,6 @@
           ${p.category === 'vestidos' ? '<span class="label-tag label-tag--sm card__tag"><span class="label-tag__note">feito à mão</span></span>' : ''}
           ${catalog.isDemo(p) ? '<span class="label-tag label-tag--sm card__tag"><span class="label-tag__note">exemplo</span></span>' : ''}
         </a>
-        <div class="card__actions">
-          <button type="button" data-quickview="${p.slug}" aria-label="Visualizar ${esc(p.name)}">Visualizar</button>
-          <button type="button" data-quick-add="${p.slug}" ${stock.purchasable ? '' : 'disabled'} aria-label="${addLabel} ${esc(p.name)}">${addLabel}</button>
-        </div>
-        <button class="card__quick-touch" type="button" data-quickview="${p.slug}" aria-label="Visualizar ${esc(p.name)}">${icon('plus', 20)}</button>
         <div class="card__info">
           <p class="card__cat">${esc(categoryLabel(p))}</p>
           <h3 class="card__name"><a href="${href}">${esc(p.name)}</a></h3>
@@ -231,6 +226,10 @@
             <span class="card__price">${esc(catalog.formatPrice(p))}</span>
             ${stock.known ? `<span class="stock stock--${stock.tone}">${esc(stock.label)}</span>` : ''}
           </div>
+        </div>
+        <div class="card__actions">
+          <button type="button" data-quickview="${p.slug}" aria-label="Visualizar ${esc(p.name)}">${icon('search', 16)}<span class="card__action-text">Visualizar</span></button>
+          <button type="button" data-quick-add="${p.slug}" ${stock.purchasable ? '' : 'disabled'} aria-label="${addLabel} ${esc(p.name)}">${icon('bag', 16)}<span class="card__action-text">${addLabel}</span></button>
         </div>
       </li>`;
   }
@@ -1291,9 +1290,9 @@
       leaf.innerHTML = dir > 0
         ? `<div class="book__leaf-face book__leaf-face--front">${rightOf(idx)}</div><div class="book__leaf-face book__leaf-face--back">${leftOf(target)}</div>`
         : `<div class="book__leaf-face book__leaf-face--front">${leftOf(idx)}</div><div class="book__leaf-face book__leaf-face--back">${rightOf(target)}</div>`;
-      // por baixo da folha, já aparece o que fica revelado
-      if (dir > 0) rightEl.innerHTML = rightOf(target);
-      else leftEl.innerHTML = leftOf(target);
+      // por baixo da folha fica só o papel: nenhum texto aparece atrás do texto que está virando
+      if (dir > 0) rightEl.innerHTML = '<div class="bp-blank"></div>';
+      else leftEl.innerHTML = '<div class="bp-blank"></div>';
       stage.appendChild(leaf);
       stage.classList.toggle('is-closed', target < 0);
       // folha virando: movimento na tela → ease-in-out
@@ -1304,6 +1303,11 @@
       anim.onfinish = () => {
         idx = target;
         render();
+        // a página revelada aparece suavemente depois que a folha pousa
+        const fresh = dir > 0 ? rightEl : leftEl;
+        fresh.classList.remove('is-fresh');
+        void fresh.offsetWidth;
+        fresh.classList.add('is-fresh');
         leaf.remove();
         busy = false;
       };
