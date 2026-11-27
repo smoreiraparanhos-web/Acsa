@@ -20,7 +20,16 @@ Feito em HTML5, CSS3 e JavaScript puro, sem frameworks, sem build e sem dependê
 - **Faixa superior animada:** uma agulha atravessa cada frase e "costura" o texto e o pesponto; as frases se
   alternam a cada poucos segundos, pausam com o mouse em cima e respeitam o modo de movimento reduzido.
   As frases ficam em `initAnnounce()`, no `js/main.js`.
-- **Tipografia:** Bodoni Moda (títulos e logotipo), Jost (textos e interface), Pinyon Script (assinaturas).
+- **Formas:** fotos em arco (janela de ateliê), detalhes em círculo e oval, botões e campos em pílula.
+- **Fotografias do ateliê:** `assets/images/atelie/` reúne as fotos reais (hero, detalhes de renda e babados,
+  ocasiões, essência) e as texturas de tule e chiffon usadas no fundo das seções. Na foto das alianças, o convite
+  foi desfocado para não expor nomes e endereço.
+- **Juliana nos bastidores:** o nome dela não aparece no site por enquanto; a assinatura visual é o "feito à mão"
+  manuscrito, que se escreve sozinho no hero e no ateliê.
+- **Tipografia:** Bodoni Moda em corte encorpado e peso 500 (títulos e logotipo), Jost 400 (textos e interface),
+  Pinyon Script (assinaturas).
+- **Animações escolhidas:** a segunda foto do card sobe como uma saia no hover; "feito à mão" se escreve letra por
+  letra; lupa que segue o cursor na foto da peça; linhas dos títulos surgem por trás de uma máscara.
 - **Movimento:** skills `animate`, `emil-design-eng` e `choreograph` (Emil Kowalski): curvas ease-out fortes,
   saídas mais rápidas que entradas, camadas com transições interrompíveis, `:active` em todo elemento pressionável.
 - **Mobile:** skill `mobile-native` — sem destaque cinza ao tocar, `:hover` só com mouse, inputs com 16px,

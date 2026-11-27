@@ -14,7 +14,7 @@ window.ACSA.config = {
     signature: 'A delicadeza está nos detalhes.',
     artisan: 'Juliana Menezes',
     description:
-      'Vestidos feitos à mão por Juliana Menezes, um a um. Bijuterias e acessórios escolhidos com o mesmo cuidado.',
+      'Ateliê de vestidos costurados à mão, um a um. Bijuterias e acessórios escolhidos com o mesmo cuidado.',
     collectionLabel: 'Coleção 01',
   },
 

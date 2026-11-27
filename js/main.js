@@ -1045,7 +1045,7 @@
               ${
                 p.category === 'vestidos'
                   ? `<details><summary>Do ateliê ${icon('plus', 16)}</summary>
-                      <div class="accordion__content"><p>Cada vestido é confeccionado à mão por ${esc(config.brand.artisan)}, do risco ao último ponto. Pequenas variações são a marca de uma peça que não saiu de uma linha de produção.</p></div>
+                      <div class="accordion__content"><p>Cada vestido é confeccionado à mão no ateliê, do risco ao último ponto. Pequenas variações são a marca de uma peça que não saiu de uma linha de produção.</p></div>
                     </details>`
                   : ''
               }
@@ -1068,6 +1068,7 @@
       </section>`;
 
     initGallery($('[data-gallery]'));
+    initZoom($('[data-gallery]'));
   }
 
   function initGallery(root) {
@@ -1223,7 +1224,7 @@
     const text = $('[data-announce-text]');
     if (!line || !text) return;
     const PHRASES = [
-      { long: 'Vestidos costurados à mão no ateliê de Juliana Menezes', short: 'Vestidos costurados à mão' },
+      { long: 'Vestidos costurados à mão no ateliê ACSA', short: 'Vestidos costurados à mão' },
       { long: 'Pedidos e dúvidas direto com o ateliê pelo WhatsApp', short: 'Pedidos direto pelo WhatsApp' },
       { long: 'Bijuterias e acessórios para completar o seu vestido', short: 'Bijuterias e acessórios' },
     ];
@@ -1364,6 +1365,85 @@
     });
   }
 
+  /* Títulos: divide em linhas para a revelação por máscara; depois devolve o HTML original */
+  const SPLIT_SELECTOR = '#view-home .section-title, #view-home .intro__quote';
+
+  function splitTitle(el) {
+    if (el.dataset.original === undefined) el.dataset.original = el.innerHTML;
+    el.innerHTML = el.dataset.original;
+    const tokens = [];
+    el.childNodes.forEach((node) => {
+      const isEm = node.nodeType === 1 && node.tagName === 'EM';
+      const text = node.textContent;
+      text.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) tokens.push({ space: true });
+        else tokens.push({ text: part, em: isEm });
+      });
+    });
+    el.innerHTML = tokens
+      .map((t) => (t.space ? ' ' : `<${t.em ? 'em' : 'span'} class="t-word">${esc(t.text)}</${t.em ? 'em' : 'span'}>`))
+      .join('');
+    const lines = [];
+    let lastTop = null;
+    $$('.t-word', el).forEach((w) => {
+      const top = Math.round(w.offsetTop);
+      if (lastTop === null || Math.abs(top - lastTop) > 4) {
+        lines.push([]);
+        lastTop = top;
+      }
+      lines[lines.length - 1].push(w.outerHTML);
+    });
+    el.innerHTML = lines
+      .map((words, i) => `<span class="t-line" style="--li:${i}"><span class="t-line__inner">${words.join(' ')}</span></span>`)
+      .join('');
+    el.classList.add('is-split');
+  }
+
+  function splitTitles() {
+    if (reducedMotion.matches) return;
+    $$(SPLIT_SELECTOR).forEach((el) => {
+      const revealed = el.closest('.is-visible');
+      if (!revealed) splitTitle(el);
+    });
+  }
+
+  function settleTitles(container) {
+    const titles = container.matches && container.matches(SPLIT_SELECTOR) ? [container] : $$(SPLIT_SELECTOR, container);
+    titles.forEach((el) => {
+      if (!el.classList.contains('is-split')) return;
+      const lines = $$('.t-line', el).length;
+      setTimeout(() => {
+        el.innerHTML = el.dataset.original;
+        el.classList.remove('is-split');
+      }, 650 + lines * 80 + 400);
+    });
+  }
+
+  function initTitles() {
+    const run = () => splitTitles();
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(run);
+    let t;
+    window.addEventListener('resize', () => {
+      clearTimeout(t);
+      t = setTimeout(run, 200);
+    });
+  }
+
+  /* Lupa na foto da peça (somente mouse) */
+  function initZoom(root) {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    $$('.gallery__slide', root).forEach((slide) => {
+      const img = $('img', slide);
+      slide.addEventListener('pointerenter', () => slide.classList.add('is-zoomed'));
+      slide.addEventListener('pointerleave', () => slide.classList.remove('is-zoomed'));
+      slide.addEventListener('pointermove', (e) => {
+        const r = slide.getBoundingClientRect();
+        img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+      });
+    });
+  }
+
   /* Entrada suave das seções */
   let revealObserver = null;
   function observeReveals(root) {
@@ -1379,6 +1459,7 @@
             if (en.isIntersecting) {
               en.target.classList.add('is-visible');
               revealObserver.unobserve(en.target);
+              settleTitles(en.target);
             }
           });
         },
@@ -1403,6 +1484,8 @@
     initSearch();
     initNewsletter();
     initAnnounce();
+    initTitles();
+    requestAnimationFrame(() => requestAnimationFrame(() => $('.hero__signature')?.classList.add('is-visible')));
     renderHome();
     window.addEventListener('hashchange', route);
     route();

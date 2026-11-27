@@ -173,3 +173,17 @@
 @media (max-width: 380px) {
   .announce__text { letter-spacing: 0.06em; }
 }
+
+/* Refinamento: arcos e ocasiões no tablet e celular */
+@media (max-width: 1024px) {
+  .occasions__inner { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 860px) {
+  .occasions__inner { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .occasions__media { width: 100%; max-width: 520px; margin-inline: auto; }
+  .hero__img, .essence__media { --pad: 16px; }
+  .craft__signature { position: static; margin-top: 18px; }
+}
+@media (max-width: 600px) {
+  .card__tag { top: 12px; }
+}

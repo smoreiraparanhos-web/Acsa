@@ -242,3 +242,58 @@ dialog[open]::backdrop { opacity: 1; transition-duration: 400ms; }
   .js .order__steps[data-reveal-seq] .order-step__icon,
   .js .order__steps[data-reveal-seq] .order-step :is(h3, p) { transform: none; }
 }
+
+
+/* =================================================================
+   Refinamento — animações escolhidas (skill animate)
+   ================================================================= */
+
+/* (2) Hover nos cards: a segunda foto sobe como uma saia sendo levantada.
+   Frequência: dezenas de vezes → rápido. Entrada 300ms, saída 200ms, ease-out. Só com mouse. */
+.card__media img + img { opacity: 1; clip-path: inset(100% 0 0 0); transition: clip-path 200ms var(--ease-out), transform 700ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .card__media img:first-child:not(:only-child) { opacity: 1; }
+  .card:hover .card__media img + img { clip-path: inset(0 0 0 0); transform: none; transition: clip-path 300ms var(--ease-out), transform 700ms var(--ease-out); }
+}
+
+/* (3) "feito à mão" se escreve: cada letra é contornada em sequência e depois preenchida.
+   Frequência: uma vez por visita. Traço em movimento → ease-in-out. */
+.js .handwrite--write path { stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; }
+.js .handwrite--write.is-visible path {
+  stroke-dashoffset: 0; fill-opacity: 1;
+  transition: stroke-dashoffset 0.75s var(--ease-in-out), fill-opacity 0.5s ease;
+  transition-delay: calc(var(--d, 0s) + var(--base, 0.1s)), calc(var(--d, 0s) + var(--base, 0.1s) + 0.55s);
+}
+.handwrite--write path:nth-child(1) { --d: 0s; }
+.handwrite--write path:nth-child(2) { --d: 0.16s; }
+.handwrite--write path:nth-child(3) { --d: 0.3s; }
+.handwrite--write path:nth-child(4) { --d: 0.42s; }
+.handwrite--write path:nth-child(5) { --d: 0.54s; }
+.handwrite--write path:nth-child(6) { --d: 0.72s; }
+.handwrite--write path:nth-child(7) { --d: 0.88s; }
+.handwrite--write path:nth-child(8) { --d: 1.02s; }
+.handwrite--write path:nth-child(9) { --d: 1.14s; }
+.handwrite--write path:nth-child(10) { --d: 1.24s; }
+.hero__signature { --base: 0.9s; }
+
+/* (4) Lupa na foto da peça: amplia e segue o cursor. Entrada 200ms, saída 150ms. */
+.gallery__slide { overflow: hidden; }
+.gallery__slide img { transition: transform 150ms var(--ease-out); }
+.gallery__slide.is-zoomed { cursor: zoom-in; }
+.gallery__slide.is-zoomed img { transform: scale(2); transition: transform 200ms var(--ease-out); }
+
+/* (7) Títulos: cada linha surge por trás de uma máscara, como texto saindo do tecido.
+   Frequência: uma vez por seção. 650ms ease-out, 80ms entre linhas.
+   O contêiner do título deixa de se deslocar (uma entrada por contêiner). */
+.js [data-reveal]:has(.is-split) { transform: none; }
+.t-line { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.t-line__inner { display: inline-block; transform: translateY(110%); }
+.is-visible .t-line__inner { transform: none; transition: transform 650ms var(--ease-out); transition-delay: calc(var(--li, 0) * 80ms + 120ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card__media img + img { clip-path: none; opacity: 0; transition: opacity 200ms ease; }
+  .card:hover .card__media img + img { opacity: 1; }
+  .js .handwrite--write path { stroke-dasharray: none; stroke-dashoffset: 0; fill-opacity: 1; transition: none; }
+  .gallery__slide img, .gallery__slide.is-zoomed img { transition: none; }
+  .t-line__inner { transform: none; }
+}
