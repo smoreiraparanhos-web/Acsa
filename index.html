@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACSA — Vestidos artesanais, bijuterias e acessórios femininos</title>
+  <meta name="description" content="Boutique feminina com vestidos confeccionados à mão por Juliana Menezes, bijuterias e acessórios escolhidos com cuidado. A delicadeza está nos detalhes.">
+  <meta name="theme-color" content="#FFFFFF">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="ACSA">
+  <meta property="og:title" content="ACSA — A delicadeza está nos detalhes">
+  <meta property="og:description" content="Vestidos confeccionados à mão por Juliana Menezes, bijuterias e acessórios femininos.">
+  <meta property="og:image" content="assets/images/og-acsa.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap">
+  <link rel="preload" as="image" href="assets/images/editorial/hero.webp" fetchpriority="high">
+
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <!-- Ícones (sprite inline: funciona também ao abrir o arquivo localmente) -->
+  <svg width="0" height="0" class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12.5h-11L5.5 8Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 10.5V6.8a3 3 0 0 1 6 0v3.7" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3.5 8h17M3.5 16h17" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15.5M14 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4.5 19.5 5.6 16A8 8 0 1 1 8.4 18.6Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.2 8.6c.2-.5.5-.6.8-.6h.5c.2 0 .4.1.5.4l.6 1.5c.1.2 0 .5-.1.6l-.5.6c.6 1.1 1.5 2 2.6 2.6l.6-.5c.2-.2.4-.2.6-.1l1.5.6c.3.1.4.3.4.5v.5c0 .3-.1.6-.6.8-.5.3-1.4.4-2.5-.1a8.6 8.6 0 0 1-4.2-4.2c-.5-1.1-.4-2-.2-2.6Z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <div class="announcement">
+    <p>Vestidos confeccionados à mão por <span data-bind="brand.artisan">Juliana Menezes</span></p>
+  </div>
+
+  <header class="site-header" id="topo">
+    <div class="site-header__inner container">
+      <button class="icon-btn header__menu-btn" type="button" aria-label="Abrir menu" aria-controls="menu-mobile" data-open="menu-mobile">
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+
+      <nav class="header__nav header__nav--left" aria-label="Principal">
+        <ul>
+          <li><a href="#/" data-nav="home">Início</a></li>
+          <li><a href="#/colecao/vestidos" data-nav="vestidos">Vestidos</a></li>
+          <li><a href="#/colecao/bijuterias" data-nav="bijuterias">Bijuterias</a></li>
+          <li><a href="#/colecao/acessorios" data-nav="acessorios">Acessórios</a></li>
+        </ul>
+      </nav>
+
+      <a class="logo" href="#/" aria-label="ACSA — página inicial">
+        <span class="logo__word" aria-hidden="true">ACSA</span>
+      </a>
+
+      <div class="header__end">
+        <nav class="header__nav" aria-label="Institucional">
+          <ul>
+            <li><a href="#essencia">Nossa essência</a></li>
+            <li><a href="#contato">Contato</a></li>
+          </ul>
+        </nav>
+        <button class="icon-btn" type="button" aria-label="Pesquisar produtos" data-open="search">
+          <svg width="22" height="22" aria-hidden="true"><use href="#i-search"/></svg>
+        </button>
+        <button class="icon-btn bag-btn" type="button" data-open="cart" aria-label="Abrir sacola, 0 itens">
+          <svg width="24" height="24" aria-hidden="true"><use href="#i-bag"/></svg>
+          <span class="bag-btn__count" data-cart-count hidden>0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <!-- =========================== HOME =========================== -->
+    <div id="view-home" class="view">
+
+      <!-- HERO -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__inner container">
+          <div class="hero__text">
+            <p class="eyebrow hero__eyebrow"><span data-bind="brand.collectionLabel">Coleção 01</span> · Feita à mão</p>
+            <h1 class="hero__title" id="hero-title">Vestidos que começam <em>nas mãos.</em></h1>
+            <p class="hero__lead">Cada peça é confeccionada, uma a uma, por Juliana Menezes — com tempo e atenção a cada acabamento.</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="#/colecao/vestidos">Explorar vestidos</a>
+              <a class="link-arrow" href="#essencia">Nossa essência <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </div>
+          </div>
+          <figure class="hero__media">
+            <img src="assets/images/editorial/hero.webp" width="1200" height="1500" fetchpriority="high" decoding="async"
+                 alt="Mulher com vestido branco de alças finas e recortes delicados, sob luz natural">
+          </figure>
+        </div>
+      </section>
+
+      <!-- INTRODUÇÃO -->
+      <section class="intro section" aria-labelledby="intro-title">
+        <div class="container intro__inner" data-reveal>
+          <span class="intro__rule" aria-hidden="true"></span>
+          <h2 class="intro__quote" id="intro-title" data-bind="brand.signature">A delicadeza está nos detalhes.</h2>
+          <p class="intro__text">A ACSA reúne vestidos feitos à mão, bijuterias e acessórios escolhidos para compor com eles. Poucas peças, pensadas com calma, para acompanhar os seus momentos.</p>
+        </div>
+      </section>
+
+      <!-- CATEGORIAS -->
+      <section class="categories section" aria-labelledby="cat-title">
+        <div class="container">
+          <header class="section-head" data-reveal>
+            <div>
+              <p class="eyebrow">Categorias</p>
+              <h2 class="section-title" id="cat-title">Por onde começar</h2>
+            </div>
+            <a class="link-arrow" href="#/colecao/todos">Ver todo o catálogo <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </header>
+          <ul class="categories__grid" data-category-grid></ul>
+        </div>
+      </section>
+
+      <!-- COLEÇÃO EM DESTAQUE -->
+      <section class="featured section" aria-labelledby="featured-title">
+        <div class="container">
+          <header class="section-head section-head--stack" data-reveal>
+            <div>
+              <p class="eyebrow">Vitrine</p>
+              <h2 class="section-title" id="featured-title">Coleção em destaque</h2>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Filtrar vitrine" data-featured-tabs>
+              <button class="tab" role="tab" type="button" aria-selected="true" data-filter="todos">Tudo</button>
+              <button class="tab" role="tab" type="button" aria-selected="false" data-filter="vestidos">Vestidos</button>
+              <button class="tab" role="tab" type="button" aria-selected="false" data-filter="bijuterias">Bijuterias</button>
+              <button class="tab" role="tab" type="button" aria-selected="false" data-filter="acessorios">Acessórios</button>
+            </div>
+          </header>
+          <ul class="product-grid product-grid--4" data-featured-grid aria-live="polite"></ul>
+          <div class="featured__cta">
+            <a class="btn btn--outline" href="#/colecao/todos">Ver catálogo completo</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- UNIVERSO ARTESANAL -->
+      <section class="craft section" aria-labelledby="craft-title">
+        <div class="container craft__inner">
+          <div class="craft__media" data-reveal>
+            <figure class="craft__img craft__img--main">
+              <img src="assets/images/editorial/artesanal-atelie.webp" width="800" height="1067" loading="lazy" decoding="async"
+                   alt="Vestido em manequim em um ambiente claro, iluminado por luz natural">
+            </figure>
+            <figure class="craft__img craft__img--detail">
+              <img src="assets/images/editorial/artesanal-detalhe.webp" width="700" height="700" loading="lazy" decoding="async"
+                   alt="Detalhe de bordado floral delicado sobre tecido branco">
+            </figure>
+          </div>
+          <div class="craft__text" data-reveal>
+            <p class="eyebrow">O universo artesanal</p>
+            <h2 class="section-title" id="craft-title">Cada vestido passa pelas mãos de <em>Juliana Menezes.</em></h2>
+            <p>Os vestidos da ACSA não saem de uma linha de produção. São confeccionados manualmente, peça por peça, e por isso carregam o que só o trabalho feito à mão permite: atenção a cada detalhe.</p>
+            <ol class="craft__steps">
+              <li><span class="craft__num">01</span><div><h3>Tecido</h3><p>A escolha do tecido orienta o caimento e o toque de cada modelo.</p></div></li>
+              <li><span class="craft__num">02</span><div><h3>Confecção</h3><p>Corte e costura feitos à mão, sem pressa, um vestido por vez.</p></div></li>
+              <li><span class="craft__num">03</span><div><h3>Acabamento</h3><p>Os detalhes finais são revisados com cuidado antes de a peça seguir para você.</p></div></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- BIJUTERIAS -->
+      <section class="jewelry section" aria-labelledby="jewelry-title">
+        <div class="container jewelry__inner">
+          <div class="jewelry__media" data-reveal>
+            <figure class="jewelry__stage" data-jewelry-stage>
+              <img class="is-active" data-type="pulseiras" src="assets/images/editorial/bijuterias-pulseiras.webp" width="900" height="1125" loading="lazy" decoding="async" alt="Mãos com pulseiras e anéis delicados">
+              <img data-type="brincos" src="assets/images/editorial/bijuterias-brincos.webp" width="900" height="1125" loading="lazy" decoding="async" alt="Par de brincos dourados sobre pedra clara">
+              <img data-type="colares" src="assets/images/editorial/bijuterias-colares.webp" width="900" height="1125" loading="lazy" decoding="async" alt="Colar fino com pingente de pérola sobre o colo">
+              <img data-type="aneis" src="assets/images/editorial/bijuterias-aneis.webp" width="900" height="1125" loading="lazy" decoding="async" alt="Anéis dourados empilhados com brilhos">
+              <img data-type="conjuntos" src="assets/images/editorial/bijuterias-conjuntos.webp" width="900" height="1125" loading="lazy" decoding="async" alt="Mulher usando colar e anel combinados">
+            </figure>
+          </div>
+          <div class="jewelry__text" data-reveal>
+            <p class="eyebrow">Bijuterias</p>
+            <h2 class="section-title" id="jewelry-title">O brilho que completa <em>a composição.</em></h2>
+            <p class="jewelry__lead">Peças pequenas, escolhidas para conversar com os vestidos e com o seu jeito de vestir.</p>
+            <ul class="jewelry__list" data-jewelry-list></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOSSA ESSÊNCIA -->
+      <section class="essence section" id="essencia" aria-labelledby="essence-title">
+        <div class="container essence__inner">
+          <figure class="essence__img essence__img--main" data-reveal>
+            <img src="assets/images/editorial/essencia-tecido.webp" width="900" height="1200" loading="lazy" decoding="async"
+                 alt="Tecido branco e leve suspenso pelo vento contra o céu azul">
+          </figure>
+          <div class="essence__text" data-reveal>
+            <p class="eyebrow">Nossa essência</p>
+            <h2 class="section-title" id="essence-title">Uma boutique feita <em>com intenção.</em></h2>
+            <p>A ACSA nasceu do trabalho manual. Por isso, valorizamos o que leva tempo: o tecido escolhido com atenção, a costura feita à mão, o acabamento revisado antes de chegar até você.</p>
+            <p>Acreditamos em poucas peças, bem pensadas, que tenham lugar nos seus dias.</p>
+            <ul class="essence__values">
+              <li>Autenticidade</li>
+              <li>Cuidado</li>
+              <li>Delicadeza</li>
+            </ul>
+          </div>
+          <figure class="essence__img essence__img--aside" data-reveal>
+            <img src="assets/images/editorial/essencia-arara.webp" width="700" height="875" loading="lazy" decoding="async"
+                 alt="Arara com peças em tons neutros ao lado de uma planta">
+          </figure>
+        </div>
+      </section>
+
+      <!-- INSTAGRAM -->
+      <section class="insta section" aria-labelledby="insta-title">
+        <div class="container">
+          <header class="insta__head" data-reveal>
+            <p class="eyebrow">Instagram</p>
+            <h2 class="section-title" id="insta-title" data-insta-handle>Bastidores da ACSA</h2>
+            <p>Acompanhe as novidades, os bastidores do ateliê e as próximas peças.</p>
+          </header>
+          <ul class="insta__grid" data-insta-grid>
+            <li><img src="assets/images/instagram/ig-01.webp" width="600" height="600" loading="lazy" decoding="async" alt="Arara com peças em tons neutros e ramos secos"></li>
+            <li><img src="assets/images/instagram/ig-02.webp" width="600" height="600" loading="lazy" decoding="async" alt="Interior claro de uma boutique com araras e janela"></li>
+            <li><img src="assets/images/instagram/ig-03.webp" width="600" height="600" loading="lazy" decoding="async" alt="Mãos segurando um presente embalado em papel kraft"></li>
+            <li><img src="assets/images/instagram/ig-04.webp" width="600" height="600" loading="lazy" decoding="async" alt="Mulher com saia clara de babado em fundo branco"></li>
+            <li><img src="assets/images/instagram/ig-05.webp" width="600" height="600" loading="lazy" decoding="async" alt="Par de alianças douradas sobre superfície clara"></li>
+            <li><img src="assets/images/instagram/ig-06.webp" width="600" height="600" loading="lazy" decoding="async" alt="Cabideiro com blusas brancas e neutras"></li>
+          </ul>
+          <div class="insta__cta" data-insta-cta></div>
+        </div>
+      </section>
+
+      <!-- NEWSLETTER -->
+      <section class="newsletter" aria-labelledby="news-title">
+        <div class="container newsletter__inner" data-reveal>
+          <div>
+            <p class="eyebrow">Lista de novidades</p>
+            <h2 class="section-title" id="news-title">Conheça as próximas peças <em>em primeira mão.</em></h2>
+          </div>
+          <form class="newsletter__form" novalidate data-newsletter>
+            <label class="field-label" for="news-email">Seu e-mail</label>
+            <div class="newsletter__row">
+              <input class="input" id="news-email" name="email" type="email" autocomplete="email" inputmode="email"
+                     placeholder="nome@email.com" required aria-describedby="news-msg">
+              <button class="btn btn--primary" type="submit">Quero receber</button>
+            </div>
+            <p class="form-msg" id="news-msg" role="status" aria-live="polite"></p>
+            <p class="newsletter__legal">Ao se inscrever, você concorda com a <a href="#/pagina/privacidade">Política de privacidade</a>.</p>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== VIEWS DINÂMICAS ===================== -->
+    <div id="view-app" class="view" hidden></div>
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="site-footer" id="contato" tabindex="-1">
+    <div class="container site-footer__grid">
+      <div class="footer__brand">
+        <a class="logo logo--footer" href="#/" aria-label="ACSA — página inicial"><span class="logo__word" aria-hidden="true">ACSA</span></a>
+        <p data-bind="brand.description"></p>
+        <p class="footer__signature" data-bind="brand.signature"></p>
+      </div>
+      <nav class="footer__col" aria-label="Navegação do rodapé">
+        <h2 class="footer__title">Navegação</h2>
+        <ul>
+          <li><a href="#/">Início</a></li>
+          <li><a href="#essencia">Nossa essência</a></li>
+          <li><a href="#/colecao/todos">Catálogo</a></li>
+          <li><a href="#contato">Contato</a></li>
+        </ul>
+      </nav>
+      <nav class="footer__col" aria-label="Categorias">
+        <h2 class="footer__title">Categorias</h2>
+        <ul>
+          <li><a href="#/colecao/vestidos">Vestidos</a></li>
+          <li><a href="#/colecao/bijuterias">Bijuterias</a></li>
+          <li><a href="#/colecao/acessorios">Acessórios</a></li>
+        </ul>
+      </nav>
+      <div class="footer__col">
+        <h2 class="footer__title">Atendimento</h2>
+        <ul class="footer__contact" data-footer-contact></ul>
+      </div>
+    </div>
+    <div class="container site-footer__bottom">
+      <p>© <span data-year></span> ACSA. Todos os direitos reservados.</p>
+      <ul>
+        <li><a href="#/pagina/privacidade">Política de privacidade</a></li>
+        <li><a href="#/pagina/trocas">Trocas e devoluções</a></li>
+      </ul>
+      <p class="footer__credit" data-bind="photoCredit"></p>
+    </div>
+  </footer>
+
+  <!-- ======================= CAMADAS ======================= -->
+
+  <!-- Menu mobile -->
+  <dialog class="sheet sheet--left" id="menu-mobile" aria-label="Menu">
+    <div class="sheet__head">
+      <span class="logo__word logo__word--sm" aria-hidden="true">ACSA</span>
+      <button class="icon-btn" type="button" aria-label="Fechar menu" data-close>
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-nav" aria-label="Menu mobile">
+      <ul>
+        <li><a href="#/" data-close>Início</a></li>
+        <li><a href="#/colecao/vestidos" data-close>Vestidos</a></li>
+        <li><a href="#/colecao/bijuterias" data-close>Bijuterias</a></li>
+        <li><a href="#/colecao/acessorios" data-close>Acessórios</a></li>
+        <li><a href="#essencia" data-close>Nossa essência</a></li>
+        <li><a href="#contato" data-close>Contato</a></li>
+      </ul>
+    </nav>
+    <p class="mobile-nav__signature" data-bind="brand.signature"></p>
+  </dialog>
+
+  <!-- Pesquisa -->
+  <dialog class="search-dialog" id="search" aria-label="Pesquisar produtos">
+    <form class="search-dialog__form container" role="search" data-search-form>
+      <label class="sr-only" for="search-input">Pesquisar produtos pelo nome</label>
+      <svg width="24" height="24" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="search-dialog__input" id="search-input" name="q" type="search" placeholder="O que você procura?" autocomplete="off">
+      <button class="icon-btn" type="button" aria-label="Fechar pesquisa" data-close>
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </form>
+    <div class="container search-dialog__results" data-search-results aria-live="polite"></div>
+  </dialog>
+
+  <!-- Sacola -->
+  <dialog class="sheet sheet--right cart" id="cart" aria-labelledby="cart-title">
+    <div class="sheet__head">
+      <h2 class="cart__title" id="cart-title">Sacola <span data-cart-count-label></span></h2>
+      <button class="icon-btn" type="button" aria-label="Fechar sacola" data-close>
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="cart__body" data-cart-body></div>
+    <div class="cart__foot" data-cart-foot></div>
+  </dialog>
+
+  <!-- Visualização rápida -->
+  <dialog class="quickview" id="quickview" aria-label="Visualização rápida do produto">
+    <button class="icon-btn quickview__close" type="button" aria-label="Fechar" data-close>
+      <svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+    <div class="quickview__body" data-quickview-body></div>
+  </dialog>
+
+  <!-- Filtros (catálogo, mobile) -->
+  <dialog class="sheet sheet--bottom" id="filters" aria-labelledby="filters-title">
+    <div class="sheet__head">
+      <h2 class="cart__title" id="filters-title">Filtros</h2>
+      <button class="icon-btn" type="button" aria-label="Fechar filtros" data-close>
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="filters-sheet__body" data-filters-mobile></div>
+  </dialog>
+
+  <div class="toast" popover="manual" role="status" aria-live="polite" data-toast></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

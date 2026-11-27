@@ -1,0 +1,1309 @@
+/**
+ * ACSA — Interface
+ * ---------------------------------------------------------------
+ * 01. Utilidades          07. Visualização rápida
+ * 02. Configuração        08. Sacola (interface)
+ * 03. Camadas (dialogs)   09. Rotas e views
+ * 04. Cabeçalho           10. Catálogo
+ * 05. Cards de produto    11. Página de produto
+ * 06. Compra e feedback   12. Home, pesquisa, newsletter, animações
+ */
+(function (ACSA) {
+  'use strict';
+
+  const { config, catalog, cart } = ACSA;
+
+  /* =============================================================
+     01. Utilidades
+     ============================================================= */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ESC[c]);
+  const icon = (id, size = 18) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const normalize = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  let uid = 0;
+  const nextId = (prefix) => `${prefix}-${++uid}`;
+
+  function getPath(obj, path) {
+    return path.split('.').reduce((acc, key) => (acc == null ? acc : acc[key]), obj);
+  }
+
+  function categoryLabel(p) {
+    const cat = catalog.getCategory(p.category);
+    const type = catalog.typeName(p.category, p.type);
+    return [cat ? cat.singular : '', type].filter(Boolean).join(' · ');
+  }
+
+  /* =============================================================
+     02. Configuração (textos e contatos vindos de config.js)
+     ============================================================= */
+  const contact = config.contact;
+  const instagramUser = String(contact.instagramUser || '').replace(/^@/, '');
+  const instagramUrl = instagramUser ? `https://www.instagram.com/${encodeURIComponent(instagramUser)}/` : '';
+  const whatsappDigits = String(contact.whatsappNumber || '').replace(/\D/g, '');
+
+  function whatsappLink(text) {
+    return whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(text)}` : '';
+  }
+
+  function bindConfig() {
+    $$('[data-bind]').forEach((el) => {
+      const value = getPath(config, el.dataset.bind);
+      if (value) el.textContent = value;
+      else if (!el.textContent.trim()) el.hidden = true;
+    });
+    $$('[data-year]').forEach((el) => (el.textContent = new Date().getFullYear()));
+
+    // Atendimento (rodapé): só exibe os canais preenchidos
+    const items = [];
+    if (instagramUrl) items.push(`<li><a href="${instagramUrl}" target="_blank" rel="noopener">${icon('instagram')} @${esc(instagramUser)}</a></li>`);
+    if (whatsappDigits) items.push(`<li><a href="${whatsappLink('Olá! Vim pelo site da ACSA.')}" target="_blank" rel="noopener">${icon('whatsapp')} WhatsApp</a></li>`);
+    if (contact.email) items.push(`<li><a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></li>`);
+    if (contact.serviceHours) items.push(`<li><span>${esc(contact.serviceHours)}</span></li>`);
+    if (contact.serviceNote) items.push(`<li><span>${esc(contact.serviceNote)}</span></li>`);
+    if (!items.length) items.push('<li><span>Canais de atendimento em breve.</span></li>');
+    $('[data-footer-contact]').innerHTML = items.join('');
+
+    // Instagram
+    const handle = $('[data-insta-handle]');
+    const cta = $('[data-insta-cta]');
+    if (instagramUrl) {
+      handle.textContent = '@' + instagramUser;
+      cta.innerHTML = `<a class="btn btn--outline" href="${instagramUrl}" target="_blank" rel="noopener">${icon('instagram')} Seguir no Instagram</a>`;
+      $$('[data-insta-grid] li').forEach((li) => {
+        const img = li.querySelector('img');
+        li.innerHTML = `<a href="${instagramUrl}" target="_blank" rel="noopener" aria-label="Ver no Instagram: ${esc(img.alt)}">${img.outerHTML}</a>`;
+      });
+    } else {
+      cta.innerHTML = '<p class="insta__soon">Perfil do Instagram em breve.</p>';
+    }
+  }
+
+  /* =============================================================
+     03. Camadas (menu, pesquisa, sacola, visualização rápida, filtros)
+     ============================================================= */
+  const layers = {
+    open(id) {
+      const dlg = document.getElementById(id);
+      if (!dlg || dlg.open) return dlg;
+      dlg.classList.remove('is-closing');
+      dlg.showModal();
+      document.body.classList.add('has-dialog');
+      dlg.dispatchEvent(new CustomEvent('layer:open'));
+      return dlg;
+    },
+    close(dlg) {
+      if (!dlg || !dlg.open || dlg.classList.contains('is-closing')) return;
+      const done = () => {
+        dlg.classList.remove('is-closing');
+        dlg.close();
+        if (!$('dialog[open]')) document.body.classList.remove('has-dialog');
+      };
+      if (reducedMotion.matches) return done();
+      dlg.classList.add('is-closing');
+      setTimeout(done, 300);
+    },
+    closeAll() {
+      $$('dialog[open]').forEach((d) => layers.close(d));
+    },
+  };
+
+  function initLayers() {
+    document.addEventListener('click', (e) => {
+      const opener = e.target.closest('[data-open]');
+      if (opener) {
+        e.preventDefault();
+        layers.open(opener.dataset.open);
+        return;
+      }
+      const closer = e.target.closest('[data-close]');
+      if (closer) layers.close(closer.closest('dialog'));
+    });
+
+    $$('dialog').forEach((dlg) => {
+      dlg.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        layers.close(dlg);
+      });
+      // clique no fundo escurecido fecha a camada
+      dlg.addEventListener('click', (e) => {
+        if (e.target === dlg) layers.close(dlg);
+      });
+    });
+  }
+
+  /* =============================================================
+     04. Cabeçalho
+     ============================================================= */
+  function initHeader() {
+    const header = $('.site-header');
+    let ticking = false;
+    const update = () => {
+      header.classList.toggle('is-scrolled', window.scrollY > 24);
+      ticking = false;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true }
+    );
+    update();
+  }
+
+  function setActiveNav(key) {
+    $$('[data-nav]').forEach((a) => {
+      if (a.dataset.nav === key) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  /* =============================================================
+     05. Cards de produto
+     ============================================================= */
+  function productCard(p, index = 0) {
+    const stock = catalog.availability(p);
+    const href = `#/produto/${p.slug}`;
+    const [main, alt] = p.images;
+    const addLabel = !stock.purchasable ? 'Esgotado' : p.variants ? 'Escolher' : 'Adicionar';
+    return `
+      <li class="card" style="--i:${index % 8}">
+        <a class="card__media" href="${href}" tabindex="-1" aria-hidden="true">
+          <img src="${esc(main.src)}" alt="" width="900" height="1125" loading="lazy" decoding="async">
+          ${alt ? `<img src="${esc(alt.src)}" alt="" width="900" height="1125" loading="lazy" decoding="async">` : ''}
+          ${catalog.isDemo(p) ? '<span class="badge card__badge">Exemplo</span>' : ''}
+        </a>
+        <div class="card__actions">
+          <button type="button" data-quickview="${p.slug}" aria-label="Visualizar ${esc(p.name)}">Visualizar</button>
+          <button type="button" data-quick-add="${p.slug}" ${stock.purchasable ? '' : 'disabled'} aria-label="${addLabel} ${esc(p.name)}">${addLabel}</button>
+        </div>
+        <button class="card__quick-touch" type="button" data-quickview="${p.slug}" aria-label="Visualizar ${esc(p.name)}">${icon('plus', 20)}</button>
+        <div class="card__info">
+          <p class="card__cat">${esc(categoryLabel(p))}</p>
+          <h3 class="card__name"><a href="${href}">${esc(p.name)}</a></h3>
+          <div class="card__meta">
+            <span class="card__price">${esc(catalog.formatPrice(p))}</span>
+            <span class="stock stock--${stock.tone}">${esc(stock.label)}</span>
+          </div>
+        </div>
+      </li>`;
+  }
+
+  function renderGrid(el, list) {
+    el.innerHTML = list.map(productCard).join('');
+  }
+
+  function initCardActions() {
+    document.addEventListener('click', (e) => {
+      const qv = e.target.closest('[data-quickview]');
+      if (qv) return openQuickView(qv.dataset.quickview);
+
+      const add = e.target.closest('[data-quick-add]');
+      if (add) {
+        const p = catalog.getProduct(add.dataset.quickAdd);
+        if (!p) return;
+        if (p.variants) return openQuickView(p.slug, { focusVariant: true });
+        addToBag(p, '', 1, add);
+      }
+    });
+  }
+
+  /* =============================================================
+     06. Compra e feedback
+     ============================================================= */
+  function purchaseForm(p) {
+    const stock = catalog.availability(p);
+    const group = nextId('variant');
+    const variants = p.variants
+      ? `
+      <fieldset class="variant">
+        <legend>${esc(p.variants.name)} <span>· escolha uma opção</span></legend>
+        <div class="variant__options">
+          ${p.variants.options
+            .map(
+              (o) => `<label class="variant__opt"><input type="radio" name="${group}" value="${esc(o)}"><span class="chip">${esc(o)}</span></label>`
+            )
+            .join('')}
+        </div>
+        <p class="variant__msg" aria-live="polite"></p>
+        ${catalog.isDemo(p) ? `<p class="variant__hint">Opções de ${esc(p.variants.name.toLowerCase())} demonstrativas.</p>` : ''}
+      </fieldset>`
+      : '';
+
+    return `
+      <form class="product__form" data-purchase="${p.slug}" novalidate>
+        ${variants}
+        <div class="product__buy">
+          ${qtyControl(1)}
+          <button class="btn btn--primary" type="submit" ${stock.purchasable ? '' : 'disabled'}>
+            ${stock.purchasable ? 'Adicionar à sacola' : 'Esgotado'}
+          </button>
+        </div>
+      </form>`;
+  }
+
+  function qtyControl(value, small = false, label = '') {
+    const suffix = label ? ` de ${esc(label)}` : '';
+    return `
+      <div class="qty ${small ? 'qty--sm' : ''}" data-qty>
+        <button type="button" data-step="-1" aria-label="Diminuir quantidade${suffix}" ${value <= 1 ? 'disabled' : ''}>${icon('minus', 16)}</button>
+        <output aria-live="polite" aria-label="Quantidade${suffix}">${value}</output>
+        <button type="button" data-step="1" aria-label="Aumentar quantidade${suffix}" ${value >= cart.MAX ? 'disabled' : ''}>${icon('plus', 16)}</button>
+      </div>`;
+  }
+
+  function stepQty(qtyEl, delta) {
+    const out = $('output', qtyEl);
+    const value = Math.min(cart.MAX, Math.max(1, Number(out.textContent) + delta));
+    out.textContent = value;
+    $('[data-step="-1"]', qtyEl).disabled = value <= 1;
+    $('[data-step="1"]', qtyEl).disabled = value >= cart.MAX;
+    return value;
+  }
+
+  function initPurchaseForms() {
+    // Quantidade nos formulários de compra (a sacola tem seu próprio controle)
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-purchase] [data-step]');
+      if (btn) stepQty(btn.closest('[data-qty]'), Number(btn.dataset.step));
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.matches('[data-purchase] .variant input')) {
+        $('.variant__msg', e.target.closest('.variant')).textContent = '';
+      }
+    });
+
+    document.addEventListener('submit', (e) => {
+      const form = e.target.closest('[data-purchase]');
+      if (!form) return;
+      e.preventDefault();
+      const p = catalog.getProduct(form.dataset.purchase);
+      let variant = '';
+      if (p.variants) {
+        const checked = $('.variant input:checked', form);
+        if (!checked) {
+          const opts = $('.variant__options', form);
+          $('.variant__msg', form).textContent = `Escolha uma opção de ${p.variants.name.toLowerCase()}.`;
+          opts.classList.remove('is-shaking');
+          void opts.offsetWidth;
+          opts.classList.add('is-shaking');
+          $('input', opts).focus();
+          return;
+        }
+        variant = checked.value;
+      }
+      const qty = Number($('[data-qty] output', form).textContent) || 1;
+      addToBag(p, variant, qty, $('button[type="submit"]', form));
+      const dlg = form.closest('dialog');
+      if (dlg) layers.close(dlg);
+    });
+  }
+
+  function addToBag(p, variant, qty, button) {
+    cart.add(p.slug, variant, qty);
+
+    if (button) {
+      const original = button.innerHTML;
+      button.classList.add('is-added');
+      button.innerHTML = `${icon('check', 16)} Adicionado`;
+      setTimeout(() => {
+        button.classList.remove('is-added');
+        button.innerHTML = original;
+      }, 1600);
+    }
+
+    const bag = $('.bag-btn');
+    const count = $('[data-cart-count]');
+    [bag, count].forEach((el) => {
+      el.classList.remove('is-bumped');
+      void el.offsetWidth;
+      el.classList.add('is-bumped');
+    });
+
+    const detail = variant ? ` · ${p.variants.name} ${variant}` : '';
+    toast(`<strong>${esc(p.name)}</strong>${esc(detail)} foi adicionado à sacola.`, {
+      label: 'Ver sacola',
+      run: () => layers.open('cart'),
+    });
+  }
+
+  /* Toast (popover no topo de qualquer camada) */
+  const toastEl = $('[data-toast]');
+  const supportsPopover = typeof toastEl.showPopover === 'function';
+  let toastTimer;
+
+  function toast(html, action) {
+    clearTimeout(toastTimer);
+    toastEl.innerHTML = `<span class="toast__icon">${icon('check', 14)}</span><span>${html}</span>${
+      action ? `<button type="button">${esc(action.label)}</button>` : ''
+    }`;
+    if (action) {
+      $('button', toastEl).addEventListener('click', () => {
+        hideToast(true);
+        action.run();
+      });
+    }
+    toastEl.classList.remove('is-hiding');
+    if (supportsPopover) {
+      if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+      toastEl.showPopover();
+    } else toastEl.classList.add('no-popover');
+    toastEl.classList.add('is-visible');
+    toastTimer = setTimeout(() => hideToast(), 3600);
+  }
+
+  function hideToast(immediate) {
+    clearTimeout(toastTimer);
+    const finish = () => {
+      toastEl.classList.remove('is-visible', 'is-hiding', 'no-popover');
+      if (supportsPopover && toastEl.matches(':popover-open')) toastEl.hidePopover();
+    };
+    if (immediate || reducedMotion.matches) return finish();
+    toastEl.classList.add('is-hiding');
+    setTimeout(finish, 300);
+  }
+
+  /* =============================================================
+     07. Visualização rápida
+     ============================================================= */
+  function productInfoBlock(p, headingTag) {
+    const stock = catalog.availability(p);
+    return `
+      <p class="product__cat">${esc(categoryLabel(p))}</p>
+      <${headingTag} class="product__name">${esc(p.name)}</${headingTag}>
+      <p class="product__price">${esc(catalog.formatPrice(p))}</p>
+      <p class="stock stock--${stock.tone} product__stock">${esc(stock.label)}</p>
+      <p class="product__desc">${esc(p.description)}</p>
+      ${
+        catalog.isDemo(p)
+          ? '<p class="demo-note"><span><strong>Produto demonstrativo.</strong> Fotos, descrição e opções serão substituídas pelas informações reais da ACSA.</span></p>'
+          : ''
+      }`;
+  }
+
+  function openQuickView(slug, opts = {}) {
+    const p = catalog.getProduct(slug);
+    if (!p) return;
+    const body = $('[data-quickview-body]');
+    body.innerHTML = `
+      <figure class="quickview__media"><img src="${esc(p.images[0].src)}" alt="${esc(p.images[0].alt)}" width="900" height="1125"></figure>
+      <div class="quickview__info">
+        ${productInfoBlock(p, 'h2')}
+        ${purchaseForm(p)}
+        <a class="link-arrow quickview__more" href="#/produto/${p.slug}" data-close>Ver detalhes da peça ${icon('arrow')}</a>
+      </div>`;
+    const dlg = layers.open('quickview');
+    dlg.setAttribute('aria-label', `Visualização rápida: ${p.name}`);
+    const first = opts.focusVariant ? $('.variant input', body) : $('.product__name', body);
+    if (first) {
+      if (!first.matches('input')) first.setAttribute('tabindex', '-1');
+      first.focus({ preventScroll: true });
+    }
+  }
+
+  /* =============================================================
+     08. Sacola (interface)
+     ============================================================= */
+  const cartUI = { view: 'items', name: '', notes: '' };
+
+  function renderCartCount() {
+    const n = cart.count();
+    $$('[data-cart-count]').forEach((el) => {
+      el.textContent = n > 99 ? '99+' : n;
+      el.hidden = n === 0;
+    });
+    $('.bag-btn').setAttribute('aria-label', `Abrir sacola, ${plural(n, 'item', 'itens')}`);
+    $('[data-cart-count-label]').textContent = n ? `(${n})` : '';
+  }
+
+  function cartItemHTML(item) {
+    const p = item.product;
+    const unit = catalog.hasPrice(p) && item.qty > 1 ? `<small>${esc(catalog.formatMoney(p.price))} cada</small>` : '';
+    return `
+      <li class="cart-item" data-line="${esc(item.key)}">
+        <a class="cart-item__img" href="#/produto/${p.slug}" data-close tabindex="-1" aria-hidden="true">
+          <img src="${esc(p.images[0].src)}" alt="" width="900" height="1125" loading="lazy">
+        </a>
+        <div>
+          <div class="cart-item__top">
+            <div>
+              <h3 class="cart-item__name"><a href="#/produto/${p.slug}" data-close>${esc(p.name)}</a></h3>
+              ${item.variant ? `<p class="cart-item__variant">${esc(p.variants.name)}: ${esc(item.variant)}</p>` : ''}
+            </div>
+            <p class="cart-item__price">${esc(item.lineTotal === null ? config.commerce.priceOnRequestLabel : catalog.formatMoney(item.lineTotal))}${unit}</p>
+          </div>
+          <div class="cart-item__bottom">
+            ${qtyControl(item.qty, true, p.name)}
+            <button class="cart-item__remove" type="button" data-cart-remove>Remover</button>
+          </div>
+        </div>
+      </li>`;
+  }
+
+  function renderCart() {
+    const body = $('[data-cart-body]');
+    const foot = $('[data-cart-foot]');
+    const items = cart.items();
+
+    if (!items.length) {
+      cartUI.view = 'items';
+      body.innerHTML = `
+        <div class="cart-empty">
+          <h3>Sua sacola está vazia</h3>
+          <p>Explore os vestidos feitos à mão e escolha suas peças.</p>
+          <a class="btn btn--primary" href="#/colecao/vestidos" data-close>Explorar vestidos</a>
+        </div>`;
+      foot.innerHTML = '';
+      return;
+    }
+
+    const { value, pending } = cart.totals();
+    const allPending = pending === items.length;
+    const pendingNote = pending
+      ? `${allPending ? 'Os valores' : `${plural(pending, 'item', 'itens')} com ${config.commerce.priceOnRequestLabel.toLowerCase()}:`} ${
+          allPending ? 'são confirmados' : 'valor confirmado'
+        } no atendimento. `
+      : '';
+    const subtotalRow = `
+      <div class="cart-summary__row"><span>Subtotal</span><strong data-cart-subtotal>${esc(
+        allPending ? 'A confirmar' : catalog.formatMoney(value)
+      )}</strong></div>
+      <p class="cart-summary__note">${esc(pendingNote)}Entrega e pagamento são combinados diretamente com a ACSA pelo WhatsApp.</p>`;
+
+    if (cartUI.view === 'items') {
+      body.innerHTML = `<ul class="cart__list">${items.map(cartItemHTML).join('')}</ul>`;
+      foot.innerHTML = `${subtotalRow}<button class="btn btn--primary btn--block" type="button" data-checkout>Revisar solicitação de pedido</button>`;
+      return;
+    }
+
+    // Etapa de revisão e envio
+    const message = cart.buildMessage(cartUI);
+    const url = cart.whatsappUrl(message);
+    body.innerHTML = `
+      <div class="checkout">
+        <button class="checkout__back" type="button" data-checkout-back>${icon('arrow', 16)} Voltar para a sacola</button>
+        <h3>Solicitação de pedido</h3>
+        <p>Revise os itens e envie a solicitação pelo WhatsApp. Esta etapa não realiza pagamento: a ACSA confirma disponibilidade, valores e entrega na conversa.</p>
+        <div class="field">
+          <label class="field-label" for="co-name">Seu nome (opcional)</label>
+          <input class="input" id="co-name" name="name" autocomplete="name" value="${esc(cartUI.name)}" data-checkout-field>
+        </div>
+        <div class="field">
+          <label class="field-label" for="co-notes">Observações (opcional)</label>
+          <textarea class="input" id="co-notes" name="notes" rows="3" placeholder="Ex.: dúvidas sobre medidas ou ocasião de uso" data-checkout-field>${esc(cartUI.notes)}</textarea>
+        </div>
+        <p class="field-label" id="co-preview-label">Mensagem que será enviada</p>
+        <pre class="checkout__preview" aria-labelledby="co-preview-label" data-checkout-preview>${esc(message)}</pre>
+      </div>`;
+    foot.innerHTML = `
+      ${subtotalRow}
+      ${
+        url
+          ? ''
+          : '<p class="demo-note checkout__warning"><span><strong>WhatsApp ainda não configurado.</strong> Informe o número em <code>js/config.js</code> para ativar o envio. Por enquanto, é possível copiar a mensagem.</span></p>'
+      }
+      <div class="checkout__actions">
+        ${
+          url
+            ? `<a class="btn btn--primary btn--block" href="${esc(url)}" target="_blank" rel="noopener" data-checkout-send>${icon('whatsapp')} Enviar pelo WhatsApp</a>`
+            : `<button class="btn btn--primary btn--block" type="button" disabled>${icon('whatsapp')} Enviar pelo WhatsApp</button>`
+        }
+        <button class="btn btn--outline btn--block" type="button" data-checkout-copy>Copiar mensagem</button>
+      </div>`;
+  }
+
+  function refreshCheckoutPreview() {
+    const message = cart.buildMessage(cartUI);
+    const pre = $('[data-checkout-preview]');
+    if (pre) pre.textContent = message;
+    const send = $('[data-checkout-send]');
+    if (send) send.href = cart.whatsappUrl(message);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;opacity:0';
+      $('#cart').appendChild(area);
+      area.select();
+      const ok = document.execCommand && document.execCommand('copy');
+      area.remove();
+      return Boolean(ok);
+    }
+  }
+
+  function initCart() {
+    const dlg = $('#cart');
+
+    dlg.addEventListener('click', async (e) => {
+      const line = e.target.closest('[data-line]');
+      const step = e.target.closest('[data-step]');
+      if (line && step) {
+        const item = cart.items().find((i) => i.key === line.dataset.line);
+        if (item) cart.setQty(item.key, item.qty + Number(step.dataset.step));
+        return;
+      }
+      if (line && e.target.closest('[data-cart-remove]')) {
+        const item = cart.items().find((i) => i.key === line.dataset.line);
+        cart.remove(line.dataset.line);
+        const next = $('[data-cart-remove], [data-close]', dlg);
+        if (next) next.focus();
+        if (item) toast(`${esc(item.product.name)} foi removido da sacola.`);
+        return;
+      }
+      if (e.target.closest('[data-checkout]')) {
+        cartUI.view = 'checkout';
+        renderCart();
+        $('#co-name').focus();
+        return;
+      }
+      if (e.target.closest('[data-checkout-back]')) {
+        cartUI.view = 'items';
+        renderCart();
+        $('[data-checkout]').focus();
+        return;
+      }
+      if (e.target.closest('[data-checkout-copy]')) {
+        const ok = await copyText(cart.buildMessage(cartUI));
+        toast(ok ? 'Mensagem copiada.' : 'Não foi possível copiar. Selecione o texto manualmente.');
+      }
+    });
+
+    dlg.addEventListener('input', (e) => {
+      if (!e.target.matches('[data-checkout-field]')) return;
+      cartUI[e.target.name] = e.target.value;
+      refreshCheckoutPreview();
+    });
+
+    dlg.addEventListener('layer:open', () => {
+      cartUI.view = 'items';
+      renderCart();
+    });
+
+    cart.subscribe(() => {
+      renderCartCount();
+      // preserva o foco no controle de quantidade ao re-renderizar
+      const active = document.activeElement;
+      const line = active && active.closest && active.closest('[data-line]');
+      const step = active && active.dataset && active.dataset.step;
+      renderCart();
+      if (line && step) {
+        const btn = $(`[data-line="${CSS.escape(line.dataset.line)}"] [data-step="${step}"]`, dlg);
+        if (btn && !btn.disabled) btn.focus();
+        else if (btn) $(`[data-line="${CSS.escape(line.dataset.line)}"] [data-step]:not(:disabled)`, dlg)?.focus();
+      }
+    });
+
+    // sincroniza a sacola entre abas abertas
+    window.addEventListener('storage', (e) => {
+      if (e.key === config.commerce.cartStorageKey) cart.reload();
+    });
+
+    renderCartCount();
+    renderCart();
+  }
+
+  /* =============================================================
+     09. Rotas e views
+     ============================================================= */
+  const homeView = $('#view-home');
+  const appView = $('#view-app');
+  const DEFAULT_TITLE = document.title;
+  const DEFAULT_DESC = $('meta[name="description"]').content;
+  let firstRoute = true;
+
+  function parseHash() {
+    const raw = decodeURIComponent(window.location.hash.slice(1));
+    if (!raw || raw === '/') return { name: 'home' };
+    if (!raw.startsWith('/')) return { name: 'home', anchor: raw };
+    const [path, query = ''] = raw.split('?');
+    const parts = path.split('/').filter(Boolean);
+    const params = new URLSearchParams(query);
+    if (parts[0] === 'colecao') return { name: 'catalog', category: parts[1] || 'todos', params };
+    if (parts[0] === 'produto' && parts[1]) return { name: 'product', slug: parts[1] };
+    if (parts[0] === 'pagina' && parts[1]) return { name: 'page', id: parts[1] };
+    return { name: 'notfound' };
+  }
+
+  function setMeta(title, description) {
+    document.title = title ? `${title} — ACSA` : DEFAULT_TITLE;
+    $('meta[name="description"]').content = description || DEFAULT_DESC;
+  }
+
+  function showView(view) {
+    const toShow = view === 'home' ? homeView : appView;
+    const toHide = view === 'home' ? appView : homeView;
+    toHide.hidden = true;
+    toShow.hidden = false;
+    if (!firstRoute && !reducedMotion.matches) {
+      toShow.classList.remove('is-entering');
+      void toShow.offsetWidth;
+      toShow.classList.add('is-entering');
+    }
+  }
+
+  function scrollToAnchor(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ behavior: reducedMotion.matches || firstRoute ? 'auto' : 'smooth', block: 'start' });
+    if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true });
+  }
+
+  function route() {
+    const r = parseHash();
+    layers.closeAll();
+
+    if (r.name === 'home') {
+      showView('home');
+      setMeta();
+      setActiveNav('home');
+      if (r.anchor) requestAnimationFrame(() => scrollToAnchor(r.anchor));
+      else if (!firstRoute) window.scrollTo(0, 0);
+    } else {
+      showView('app');
+      if (r.name === 'catalog') renderCatalog(r.category, r.params);
+      else if (r.name === 'product') renderProduct(r.slug);
+      else if (r.name === 'page') renderPage(r.id);
+      else renderNotFound();
+      window.scrollTo(0, 0);
+      if (!firstRoute) $('#conteudo').focus({ preventScroll: true });
+    }
+    observeReveals(document);
+    firstRoute = false;
+  }
+
+  /* Âncoras internas (#essencia, #contato) funcionam a partir de qualquer view */
+  function initAnchors() {
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+      const id = a.getAttribute('href').slice(1);
+      if (!id || id.startsWith('/')) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      const insideHiddenView = target.closest('.view') && target.closest('.view').hidden;
+      if (insideHiddenView) {
+        history.pushState(null, '', '#' + id);
+        route();
+      } else {
+        history.replaceState(null, '', '#' + id);
+        // aguarda o fechamento do menu mobile antes de rolar
+        setTimeout(() => scrollToAnchor(id), $('dialog[open]') ? 320 : 0);
+      }
+    });
+  }
+
+  function breadcrumb(items) {
+    return `<nav aria-label="Você está em"><ol class="breadcrumb">${items
+      .map((it, i) =>
+        i === items.length - 1 ? `<li aria-current="page">${esc(it.label)}</li>` : `<li><a href="${it.href}">${esc(it.label)}</a></li>`
+      )
+      .join('')}</ol></nav>`;
+  }
+
+  /* =============================================================
+     10. Catálogo
+     ============================================================= */
+  const SORTS = [
+    { id: 'relevancia', label: 'Em destaque' },
+    { id: 'nome', label: 'Nome (A–Z)' },
+    { id: 'preco-asc', label: 'Menor valor' },
+    { id: 'preco-desc', label: 'Maior valor' },
+  ];
+
+  const catalogState = { category: 'todos', q: '', types: [], sizes: [], sort: 'relevancia' };
+
+  function readCatalogState(category, params) {
+    const list = (key) => (params.get(key) || '').split(',').filter(Boolean);
+    Object.assign(catalogState, {
+      category,
+      q: params.get('q') || '',
+      types: list('tipo'),
+      sizes: list('tamanho'),
+      sort: SORTS.some((s) => s.id === params.get('ordem')) ? params.get('ordem') : 'relevancia',
+    });
+  }
+
+  function writeCatalogState() {
+    const s = catalogState;
+    const params = new URLSearchParams();
+    if (s.q) params.set('q', s.q);
+    if (s.types.length) params.set('tipo', s.types.join(','));
+    if (s.sizes.length) params.set('tamanho', s.sizes.join(','));
+    if (s.sort !== 'relevancia') params.set('ordem', s.sort);
+    const qs = params.toString();
+    history.replaceState(null, '', `#/colecao/${s.category}${qs ? '?' + qs.replace(/%2C/g, ',') : ''}`);
+  }
+
+  function availableTypes(category) {
+    const cats = category === 'todos' ? catalog.categories : [catalog.getCategory(category)];
+    return cats.flatMap((c) =>
+      c.types.map((t) => ({ ...t, count: catalog.products.filter((p) => p.category === c.id && p.type === t.id).length }))
+    ).filter((t) => t.count > 0);
+  }
+
+  function availableSizes(category) {
+    const sizes = new Set();
+    catalog.byCategory(category).forEach((p) => {
+      if (p.variants && p.variants.name === 'Tamanho') p.variants.options.forEach((o) => sizes.add(o));
+    });
+    return Array.from(sizes);
+  }
+
+  function filterProducts() {
+    const s = catalogState;
+    const q = normalize(s.q);
+    let list = catalog.byCategory(s.category).filter((p) => {
+      if (s.types.length && !s.types.includes(p.type)) return false;
+      if (s.sizes.length && !(p.variants && p.variants.name === 'Tamanho' && p.variants.options.some((o) => s.sizes.includes(o)))) return false;
+      if (q) {
+        const haystack = normalize([p.name, catalog.typeName(p.category, p.type), catalog.getCategory(p.category).name].join(' '));
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const byPrice = (dir) => (a, b) => {
+      const pa = catalog.hasPrice(a), pb = catalog.hasPrice(b);
+      if (pa !== pb) return pa ? -1 : 1; // sem preço sempre ao final
+      return pa ? (a.price - b.price) * dir : 0;
+    };
+    if (s.sort === 'nome') list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    if (s.sort === 'preco-asc') list.sort(byPrice(1));
+    if (s.sort === 'preco-desc') list.sort(byPrice(-1));
+    return list;
+  }
+
+  function filtersHTML() {
+    const s = catalogState;
+    const types = availableTypes(s.category);
+    const sizes = availableSizes(s.category);
+    const hasActive = s.types.length || s.sizes.length || s.q;
+    return `
+      ${
+        types.length > 1
+          ? `<div class="filter-group" role="group" aria-labelledby="fg-type-${s.category}">
+              <h3 id="fg-type-${s.category}">Tipo</h3>
+              <div class="filter-options">
+                ${types
+                  .map(
+                    (t) => `<label class="filter-check"><input type="checkbox" data-filter-type value="${t.id}" ${s.types.includes(t.id) ? 'checked' : ''}> ${esc(t.name)} <span class="count">${t.count}</span></label>`
+                  )
+                  .join('')}
+              </div>
+            </div>`
+          : ''
+      }
+      ${
+        sizes.length
+          ? `<div class="filter-group" role="group" aria-labelledby="fg-size-${s.category}">
+              <h3 id="fg-size-${s.category}">Tamanho</h3>
+              <div class="filter-sizes">
+                ${sizes.map((z) => `<button class="chip" type="button" data-filter-size="${esc(z)}" aria-pressed="${s.sizes.includes(z)}">${esc(z)}</button>`).join('')}
+              </div>
+            </div>`
+          : ''
+      }
+      ${hasActive ? '<button class="filter-clear" type="button" data-filter-clear>Limpar filtros</button>' : ''}`;
+  }
+
+  function renderCatalog(category, params) {
+    const cat = catalog.getCategory(category);
+    if (category !== 'todos' && !cat) return renderNotFound();
+    readCatalogState(category, params);
+
+    const title = cat ? cat.name : 'Catálogo';
+    const lead = cat ? cat.intro : 'Vestidos feitos à mão, bijuterias e acessórios da ACSA.';
+    setMeta(title, `${title} da ACSA. ${lead}`);
+    setActiveNav(cat ? cat.id : '');
+
+    const tabs = [{ id: 'todos', name: 'Tudo' }, ...catalog.categories]
+      .map(
+        (c) => `<a class="tab" href="#/colecao/${c.id}" ${c.id === category ? 'aria-current="page"' : ''}>${esc(c.name)}</a>`
+      )
+      .join('');
+
+    appView.innerHTML = `
+      <section class="page catalog container" aria-labelledby="catalog-title">
+        ${breadcrumb([{ label: 'Início', href: '#/' }, { label: title }])}
+        <header class="catalog__head">
+          <div>
+            <h1 class="page-title" id="catalog-title">${esc(title)}</h1>
+            <p class="page-lead">${esc(lead)}</p>
+          </div>
+        </header>
+        <nav class="tabs catalog__tabs" aria-label="Categorias">${tabs}</nav>
+        <div class="catalog__layout">
+          <aside class="catalog__filters" aria-label="Filtros" data-filters-desktop></aside>
+          <div>
+            <div class="catalog__toolbar">
+              <p class="catalog__count" data-catalog-count aria-live="polite"></p>
+              <div class="catalog__tools">
+                <div class="catalog__search">
+                  ${icon('search', 18)}
+                  <label class="sr-only" for="catalog-q">Pesquisar por nome</label>
+                  <input class="input" id="catalog-q" type="search" placeholder="Pesquisar por nome" value="${esc(catalogState.q)}" data-catalog-q>
+                </div>
+                <label class="sr-only" for="catalog-sort">Ordenar produtos</label>
+                <select class="select catalog__sort" id="catalog-sort" data-catalog-sort>
+                  ${SORTS.map((o) => `<option value="${o.id}" ${o.id === catalogState.sort ? 'selected' : ''}>${o.label}</option>`).join('')}
+                </select>
+                <button class="btn btn--outline filters-btn" type="button" data-open="filters">${icon('filter')} Filtros</button>
+              </div>
+            </div>
+            <ul class="product-grid product-grid--3" data-catalog-grid></ul>
+          </div>
+        </div>
+        ${config.demoMode ? '<p class="demo-note" style="margin-top:56px"><span><strong>Catálogo demonstrativo.</strong> Produtos, valores, tamanhos e disponibilidade serão publicados com as informações reais da ACSA.</span></p>' : ''}
+      </section>`;
+
+    updateCatalog();
+  }
+
+  function updateCatalog({ keepFilters = false } = {}) {
+    const list = filterProducts();
+    const grid = $('[data-catalog-grid]');
+    if (!grid) return;
+
+    if (list.length) renderGrid(grid, list);
+    else
+      grid.innerHTML = `
+        <li class="empty" style="grid-column:1/-1">
+          <h2>Nenhuma peça encontrada</h2>
+          <p>Ajuste a pesquisa ou os filtros para ver outras opções.</p>
+          <button class="btn btn--outline" type="button" data-filter-clear>Limpar filtros</button>
+        </li>`;
+
+    $('[data-catalog-count]').textContent = plural(list.length, 'peça', 'peças');
+    const html = filtersHTML();
+    if (!keepFilters) $('[data-filters-desktop]').innerHTML = html;
+    $('[data-filters-mobile]').innerHTML =
+      html + `<div class="filters-sheet__apply"><button class="btn btn--primary btn--block" type="button" data-close>Ver ${plural(list.length, 'peça', 'peças')}</button></div>`;
+    writeCatalogState();
+  }
+
+  function initCatalogEvents() {
+    let searchTimer;
+    document.addEventListener('input', (e) => {
+      if (!e.target.matches('[data-catalog-q]')) return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        catalogState.q = e.target.value.trim();
+        updateCatalog();
+      }, 180);
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.matches('[data-catalog-sort]')) {
+        catalogState.sort = e.target.value;
+        updateCatalog();
+      }
+      if (e.target.matches('[data-filter-type]')) {
+        const v = e.target.value;
+        catalogState.types = e.target.checked ? [...catalogState.types, v] : catalogState.types.filter((t) => t !== v);
+        const fromDesktop = Boolean(e.target.closest('[data-filters-desktop]'));
+        updateCatalog();
+        restoreFocus(`[data-filter-type][value="${v}"]`, fromDesktop);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const size = e.target.closest('[data-filter-size]');
+      if (size) {
+        const v = size.dataset.filterSize;
+        catalogState.sizes = catalogState.sizes.includes(v) ? catalogState.sizes.filter((z) => z !== v) : [...catalogState.sizes, v];
+        const fromDesktop = Boolean(size.closest('[data-filters-desktop]'));
+        updateCatalog();
+        restoreFocus(`[data-filter-size="${CSS.escape(v)}"]`, fromDesktop);
+      }
+      if (e.target.closest('[data-filter-clear]')) {
+        Object.assign(catalogState, { q: '', types: [], sizes: [] });
+        const q = $('[data-catalog-q]');
+        if (q) q.value = '';
+        updateCatalog();
+      }
+    });
+  }
+
+  function restoreFocus(selector, desktop) {
+    const scope = desktop ? $('[data-filters-desktop]') : $('[data-filters-mobile]');
+    const el = scope && $(selector, scope);
+    if (el) el.focus();
+  }
+
+  /* =============================================================
+     11. Página de produto
+     ============================================================= */
+  function renderProduct(slug) {
+    const p = catalog.getProduct(slug);
+    if (!p) return renderNotFound();
+    const cat = catalog.getCategory(p.category);
+    setMeta(p.name, `${p.name} — ${p.description}`);
+    setActiveNav(cat.id);
+
+    const related = catalog.byCategory(p.category).filter((x) => x.slug !== p.slug).slice(0, 4);
+    const askLink = whatsappLink(`Olá! Tenho interesse no produto ${p.name} e gostaria de mais informações.`);
+    const details = p.details && p.details.length ? `<ul>${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : '<p>Informações em breve.</p>';
+
+    appView.innerHTML = `
+      <section class="page container">
+        ${breadcrumb([{ label: 'Início', href: '#/' }, { label: cat.name, href: `#/colecao/${cat.id}` }, { label: p.name }])}
+        <article class="product">
+          <div class="gallery" data-gallery>
+            <div class="gallery__thumbs" role="group" aria-label="Fotos do produto">
+              ${p.images
+                .map(
+                  (img, i) => `<button class="gallery__thumb" type="button" data-thumb="${i}" aria-label="Ver foto ${i + 1} de ${p.images.length}" ${i === 0 ? 'aria-current="true"' : ''}>
+                    <img src="${esc(img.src)}" alt="" width="900" height="1125" loading="lazy"></button>`
+                )
+                .join('')}
+            </div>
+            <div>
+              <div class="gallery__main" data-gallery-main tabindex="0" aria-label="Galeria de fotos, use as setas para navegar">
+                ${p.images
+                  .map(
+                    (img, i) => `<figure class="gallery__slide"><img src="${esc(img.src)}" alt="${esc(img.alt)}" width="900" height="1125" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></figure>`
+                  )
+                  .join('')}
+              </div>
+              <div class="gallery__dots" aria-hidden="true">${p.images.map((_, i) => `<span class="${i ? '' : 'is-active'}"></span>`).join('')}</div>
+            </div>
+          </div>
+
+          <div class="product__info">
+            ${productInfoBlock(p, 'h1')}
+            ${purchaseForm(p)}
+            ${askLink ? `<a class="product__ask" href="${askLink}" target="_blank" rel="noopener">${icon('whatsapp')} Tirar uma dúvida pelo WhatsApp</a>` : ''}
+            <div class="accordion">
+              <details open>
+                <summary>Detalhes da peça ${icon('plus', 16)}</summary>
+                <div class="accordion__content">${details}</div>
+              </details>
+              ${
+                p.category === 'vestidos'
+                  ? `<details><summary>Feito à mão ${icon('plus', 16)}</summary>
+                      <div class="accordion__content"><p>Os vestidos da ACSA são confeccionados manualmente por ${esc(config.brand.artisan)}. Pequenas variações de acabamento fazem parte do trabalho artesanal.</p></div>
+                    </details>`
+                  : ''
+              }
+              <details>
+                <summary>Trocas e devoluções ${icon('plus', 16)}</summary>
+                <div class="accordion__content"><p>Consulte a <a href="#/pagina/trocas">política de trocas e devoluções</a>.</p></div>
+              </details>
+            </div>
+          </div>
+        </article>
+
+        ${
+          related.length
+            ? `<section class="related" aria-labelledby="related-title">
+                <h2 class="section-title" id="related-title">Você também pode gostar</h2>
+                <ul class="product-grid product-grid--4">${related.map(productCard).join('')}</ul>
+              </section>`
+            : ''
+        }
+      </section>`;
+
+    initGallery($('[data-gallery]'));
+  }
+
+  function initGallery(root) {
+    const main = $('[data-gallery-main]', root);
+    const thumbs = $$('[data-thumb]', root);
+    const dots = $$('.gallery__dots span', root);
+    const slides = $$('.gallery__slide', main);
+    const goTo = (i) => main.scrollTo({ left: main.clientWidth * i, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    const setCurrent = (i) => {
+      thumbs.forEach((t, n) => (n === i ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
+      dots.forEach((d, n) => d.classList.toggle('is-active', n === i));
+    };
+
+    thumbs.forEach((t) => t.addEventListener('click', () => goTo(Number(t.dataset.thumb))));
+    main.addEventListener('keydown', (e) => {
+      const current = Math.round(main.scrollLeft / main.clientWidth);
+      if (e.key === 'ArrowRight') goTo(Math.min(slides.length - 1, current + 1));
+      if (e.key === 'ArrowLeft') goTo(Math.max(0, current - 1));
+    });
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((en) => en.isIntersecting && setCurrent(slides.indexOf(en.target))),
+      { root: main, threshold: 0.6 }
+    );
+    slides.forEach((s) => io.observe(s));
+  }
+
+  /* Páginas de texto e 404 */
+  function renderPage(id) {
+    const page = config.policies[id];
+    if (!page) return renderNotFound();
+    setMeta(page.title);
+    setActiveNav('');
+    const paragraphs = page.content
+      ? page.content.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('')
+      : `<p>Esta política está em elaboração e será publicada em breve.</p>
+         <p>Enquanto isso, fale diretamente com a ACSA pelos canais de atendimento informados no rodapé.</p>`;
+    appView.innerHTML = `
+      <section class="page container">
+        ${breadcrumb([{ label: 'Início', href: '#/' }, { label: page.title }])}
+        <article class="text-page">
+          <h1 class="page-title">${esc(page.title)}</h1>
+          ${paragraphs}
+          <a class="btn btn--outline" href="#/">Voltar ao início</a>
+        </article>
+      </section>`;
+  }
+
+  function renderNotFound() {
+    setMeta('Página não encontrada');
+    setActiveNav('');
+    appView.innerHTML = `
+      <section class="page container">
+        <article class="text-page">
+          <h1 class="page-title">Página <em>não encontrada.</em></h1>
+          <p>O endereço pode ter mudado ou a peça não está mais disponível.</p>
+          <a class="btn btn--primary" href="#/colecao/todos">Ver catálogo</a>
+        </article>
+      </section>`;
+  }
+
+  /* =============================================================
+     12. Home, pesquisa, newsletter e animações
+     ============================================================= */
+  function renderHome() {
+    // Categorias
+    $('[data-category-grid]').innerHTML = catalog.categories
+      .map((c, i) => {
+        const count = catalog.byCategory(c.id).length;
+        return `
+        <li data-reveal style="--reveal-delay:${i * 0.12}s">
+          <a class="category" href="#/colecao/${c.id}">
+            <figure class="category__media">
+              <img src="${esc(c.cover)}" alt="${esc(c.coverAlt)}" width="800" height="1067" loading="lazy" decoding="async">
+            </figure>
+            <div class="category__info">
+              <h3 class="category__name"><span class="category__num">0${i + 1}</span>${esc(c.name)}</h3>
+              <span class="category__meta">${plural(count, 'peça', 'peças')} ${icon('arrow', 16)}</span>
+            </div>
+          </a>
+        </li>`;
+      })
+      .join('');
+
+    // Vitrine
+    const tabs = $$('[data-featured-tabs] [role="tab"]');
+    const grid = $('[data-featured-grid]');
+    const showFeatured = (filter) => {
+      const featured = catalog.featured();
+      const list = filter === 'todos' ? featured : catalog.byCategory(filter);
+      renderGrid(grid, list.slice(0, 8));
+    };
+    tabs.forEach((tab, i) => {
+      tab.id = `ftab-${tab.dataset.filter}`;
+      tab.setAttribute('aria-controls', 'featured-panel');
+      tab.tabIndex = i === 0 ? 0 : -1;
+    });
+    grid.id = 'featured-panel';
+    grid.setAttribute('role', 'tabpanel');
+    const select = (tab) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      grid.setAttribute('aria-labelledby', tab.id);
+      showFeatured(tab.dataset.filter);
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!dir) return;
+        const next = tabs[(i + dir + tabs.length) % tabs.length];
+        next.focus();
+        select(next);
+      });
+    });
+    select(tabs[0]);
+
+    // Bijuterias: lista tipográfica com troca de imagem
+    const jewelry = catalog.getCategory('bijuterias');
+    const stage = $('[data-jewelry-stage]');
+    $('[data-jewelry-list]').innerHTML = jewelry.types
+      .map((t) => {
+        const count = catalog.products.filter((p) => p.category === 'bijuterias' && p.type === t.id).length;
+        const img = $(`img[data-type="${t.id}"]`, stage);
+        return `
+        <li>
+          <a class="jewelry__link ${t.id === 'pulseiras' ? 'is-active' : ''}" href="#/colecao/bijuterias?tipo=${t.id}" data-jewelry-type="${t.id}">
+            ${img ? `<img class="jewelry__thumb" src="${img.getAttribute('src')}" alt="" width="56" height="56" loading="lazy">` : ''}
+            <span class="jewelry__name">${esc(t.name)}</span>
+            <span class="jewelry__count">${count ? plural(count, 'peça', 'peças') : 'em breve'}</span>
+            ${icon('arrow', 20)}
+          </a>
+        </li>`;
+      })
+      .join('');
+
+    const activate = (link) => {
+      const type = link.dataset.jewelryType;
+      $$('.jewelry__link').forEach((l) => l.classList.toggle('is-active', l === link));
+      $$('img', stage).forEach((img) => img.classList.toggle('is-active', img.dataset.type === type));
+    };
+    $$('.jewelry__link').forEach((link) => {
+      link.addEventListener('mouseenter', () => activate(link));
+      link.addEventListener('focus', () => activate(link));
+    });
+  }
+
+  function initSearch() {
+    const dlg = $('#search');
+    const input = $('#search-input');
+    const results = $('[data-search-results]');
+
+    const render = () => {
+      const q = normalize(input.value);
+      if (!q) {
+        results.innerHTML = '<p class="search-hint">Digite o nome de uma peça, como “vestido” ou “colar”.</p>';
+        return;
+      }
+      const found = catalog.products.filter((p) =>
+        normalize([p.name, catalog.typeName(p.category, p.type), catalog.getCategory(p.category).name].join(' ')).includes(q)
+      );
+      results.innerHTML = found.length
+        ? `<div class="search-results">${found
+            .slice(0, 8)
+            .map(
+              (p) => `<a class="search-result" href="#/produto/${p.slug}" data-close>
+                <img src="${esc(p.images[0].src)}" alt="" width="64" height="80" loading="lazy">
+                <span><strong>${esc(p.name)}</strong><span>${esc(categoryLabel(p))}</span></span></a>`
+            )
+            .join('')}</div>
+            <a class="link-arrow search-all" href="#/colecao/todos?q=${encodeURIComponent(input.value.trim())}" data-close>Ver ${plural(found.length, 'resultado', 'resultados')} no catálogo ${icon('arrow')}</a>`
+        : `<p class="search-hint">Nenhuma peça encontrada para “${esc(input.value.trim())}”.</p>`;
+    };
+
+    input.addEventListener('input', render);
+    $('[data-search-form]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      layers.close(dlg);
+      window.location.hash = `#/colecao/todos${q ? '?q=' + encodeURIComponent(q) : ''}`;
+    });
+    dlg.addEventListener('layer:open', () => {
+      input.value = '';
+      render();
+      input.focus();
+    });
+  }
+
+  function initNewsletter() {
+    const form = $('[data-newsletter]');
+    const input = $('input[type="email"]', form);
+    const msg = $('.form-msg', form);
+    const button = $('button[type="submit"]', form);
+    const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    const say = (text, type) => {
+      msg.textContent = text;
+      msg.className = `form-msg ${type ? 'is-' + type : ''}`;
+    };
+
+    input.addEventListener('input', () => {
+      if (input.getAttribute('aria-invalid') === 'true' && EMAIL.test(input.value.trim())) {
+        input.removeAttribute('aria-invalid');
+        say('');
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = input.value.trim();
+      if (!EMAIL.test(email)) {
+        input.setAttribute('aria-invalid', 'true');
+        say(email ? 'Confira o e-mail informado.' : 'Informe seu e-mail.', 'error');
+        input.focus();
+        return;
+      }
+      input.removeAttribute('aria-invalid');
+
+      const endpoint = config.newsletter.endpoint;
+      if (!endpoint) {
+        say('O cadastro de novidades ainda não está ativo. Em breve você poderá se inscrever por aqui.', '');
+        return;
+      }
+
+      button.disabled = true;
+      say('Enviando…');
+      try {
+        const body = new FormData();
+        body.append('email', email);
+        const res = await fetch(endpoint, { method: 'POST', body, headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error(res.status);
+        form.reset();
+        say('Inscrição confirmada. Obrigada por acompanhar a ACSA!', 'success');
+      } catch (err) {
+        say('Não foi possível concluir a inscrição agora. Tente novamente em instantes.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  /* Entrada suave das seções */
+  let revealObserver = null;
+  function observeReveals(root) {
+    const items = $$('[data-reveal]:not(.is-visible)', root);
+    if (!('IntersectionObserver' in window) || reducedMotion.matches) {
+      items.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add('is-visible');
+              revealObserver.unobserve(en.target);
+            }
+          });
+        },
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.12 }
+      );
+    }
+    items.forEach((el) => revealObserver.observe(el));
+  }
+
+  /* =============================================================
+     Inicialização
+     ============================================================= */
+  function init() {
+    bindConfig();
+    initLayers();
+    initHeader();
+    initCardActions();
+    initPurchaseForms();
+    initCart();
+    initAnchors();
+    initCatalogEvents();
+    initSearch();
+    initNewsletter();
+    renderHome();
+    window.addEventListener('hashchange', route);
+    route();
+  }
+
+  init();
+})(window.ACSA);
