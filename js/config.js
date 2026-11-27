@@ -20,7 +20,7 @@ window.ACSA.config = {
 
   contact: {
     // Somente números, com DDI e DDD. Ex.: "5511999999999"
-    whatsappNumber: '555183308044',
+    whatsappNumber: '5551983308044',
     // Usuário sem o "@". Ex.: "acsa.boutique"
     instagramUser: 'jjulianamenezes',
     email: '',
