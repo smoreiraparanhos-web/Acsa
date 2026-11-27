@@ -89,8 +89,8 @@
 .js .is-visible .thread__knot { opacity: 1; }
 
 /* Troca de view (catálogo, peça, páginas) */
-.view.is-entering { animation: viewIn 0.45s var(--ease-out) both; }
-@keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.view.is-entering { animation: viewIn 0.3s var(--ease-out) both; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Camadas: transições interrompíveis, saída mais rápida ---------- */
 dialog::backdrop {

@@ -1175,7 +1175,7 @@
         if (!dir) return;
         const next = tabs[(i + dir + tabs.length) % tabs.length];
         next.focus();
-        select(next);
+        select(next, false); // ação de teclado: sem animação
       });
     });
     select(tabs[0], false);

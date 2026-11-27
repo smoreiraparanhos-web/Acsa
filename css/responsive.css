@@ -74,7 +74,8 @@
   .complement-link__thumb { display: block; }
   .complement-link__icon { display: none; }
   .complement-link > svg:last-child { opacity: 1; transform: none; }
-  .complement-link.is-active { background: none; padding-left: 10px; }
+  .complement-link.is-active { background: none; }
+  .complement-link.is-active :is(.complement-link__icon, .complement-link__thumb, .complement-link__name) { transform: none; }
 
   .order__steps { grid-template-columns: 1fr 1fr; row-gap: 48px; }
   .order__steps::before { display: none; }
