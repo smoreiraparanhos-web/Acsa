@@ -1367,7 +1367,7 @@
   /* Entrada suave das seções */
   let revealObserver = null;
   function observeReveals(root) {
-    const items = $$('[data-reveal]:not(.is-visible), [data-reveal-img]:not(.is-visible)', root);
+    const items = $$('[data-reveal]:not(.is-visible), [data-reveal-img]:not(.is-visible), [data-reveal-seq]:not(.is-visible)', root);
     if (!('IntersectionObserver' in window) || reducedMotion.matches) {
       items.forEach((el) => el.classList.add('is-visible'));
       return;

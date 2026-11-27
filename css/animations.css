@@ -50,7 +50,7 @@
 .js .hero__lead { animation: rise10 0.8s var(--ease-out) 540ms both; }
 .js .hero__actions { animation: rise8 0.8s var(--ease-out) 620ms both; }
 .js .hero__signature { animation: fade 0.8s ease 820ms both; }
-.js .hero__tag, .js .hero__img .stitch { animation: fade 0.7s ease 1000ms both; }
+.js .hero__tag { animation: fade 0.7s ease 1000ms both; }
 
 @keyframes rise32 { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
 @keyframes maskUp { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -78,8 +78,6 @@
   transition-delay: var(--reveal-delay, 0s);
 }
 .js [data-reveal-img].is-visible img { clip-path: inset(0 0 0 0); transform: none; }
-.js [data-reveal-img] .stitch { opacity: 0; transition: opacity 0.6s ease; transition-delay: calc(var(--reveal-delay, 0s) + 0.9s); }
-.js [data-reveal-img].is-visible .stitch { opacity: 1; }
 
 /* Linha de costura que se desenha sob a assinatura (causa → efeito: o fio, depois o nó) */
 .thread__reveal { stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -169,4 +167,78 @@ dialog[open]::backdrop { opacity: 1; transition-duration: 400ms; }
   .toast, .toast:not(:popover-open) { transform: translate(-50%, 0); }
   @starting-style { .toast:popover-open { transform: translate(-50%, 0); } }
   .bag-btn.is-bumped svg, .bag-btn__count.is-bumped, .variant__options.is-shaking { animation: none; }
+}
+
+/* =================================================================
+   Animações de seção (skill animate)
+   Portão: todas acontecem uma única vez, na primeira vez que a parte aparece (tier "raro").
+   ================================================================= */
+
+/* 1) Ícones que se desenham, como uma linha sendo costurada.
+   Finalidade: encanto, no primeiro contato com cada seção. Ferramenta: transição CSS de
+   stroke-dashoffset (herdada pelos traços do sprite). Curva: ease-in-out (traço em movimento). */
+.js :is(.section-icon, .value__icon, .step__icon, .order-step__icon svg) {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.js .is-visible :is(.section-icon, .value__icon, .step__icon),
+.js .is-visible.value .value__icon {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.4s var(--ease-in-out) 0.15s;
+}
+.js .hero__icon { stroke-dasharray: 100; animation: drawIcon 1.4s var(--ease-in-out) 0.2s both; }
+@keyframes drawIcon { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+/* 2) Pesponto das fotos: a costura tracejada "corre" da ponta superior esquerda.
+   Finalidade: encanto/coerência com o tema. Pousa depois que a foto assenta. */
+.js .hero__img .stitch { animation: sewIn 1.2s var(--ease-in-out) 0.9s both; }
+.js [data-reveal-img] .stitch { opacity: 1; clip-path: inset(0 100% 100% 0); transition: clip-path 1.2s var(--ease-in-out); transition-delay: calc(var(--reveal-delay, 0s) + 0.7s); }
+.js [data-reveal-img].is-visible .stitch { clip-path: inset(0 0 0 0); }
+@keyframes sewIn { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* 3) Como encomendar: o fio percorre os passos e cada ícone pousa quando a linha chega nele.
+   Finalidade: explicação (mostra a ordem do processo). Linha = progresso constante → linear.
+   Elemento      Papel       Início   Duração  Movimento
+   Linha         Principal   200ms    1400ms   scaleX 0→1, origem à esquerda (linear)
+   Ícone 1..4    Apoio       200/670/1130/1600ms  400ms  opacidade + scale 0.92→1 (ease-out)
+   Título+texto  Apoio       +80ms do ícone       500ms  opacidade + 6px */
+.js [data-reveal-seq] .order__steps::before,
+.js .order__steps[data-reveal-seq]::before { transform: scaleX(0); transform-origin: left; }
+.js .order__steps[data-reveal-seq].is-visible::before { transform: scaleX(1); transition: transform 1.4s linear 0.2s; }
+.js .order__steps[data-reveal-seq] .order-step__icon { opacity: 0; transform: scale(0.92); }
+.js .order__steps[data-reveal-seq] .order-step :is(h3, p) { opacity: 0; transform: translateY(6px); }
+.js .order__steps[data-reveal-seq].is-visible .order-step__icon {
+  opacity: 1; transform: none;
+  transition: opacity 0.4s var(--ease-out), transform 0.4s var(--ease-out);
+  transition-delay: var(--step-at, 0.2s);
+}
+.js .order__steps[data-reveal-seq].is-visible .order-step :is(h3, p) {
+  opacity: 1; transform: none;
+  transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
+  transition-delay: calc(var(--step-at, 0.2s) + 0.08s);
+}
+.js .order__steps[data-reveal-seq].is-visible .order-step__icon svg {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s var(--ease-in-out);
+  transition-delay: calc(var(--step-at, 0.2s) + 0.1s);
+}
+.order-step:nth-child(1) { --step-at: 0.2s; }
+.order-step:nth-child(2) { --step-at: 0.67s; }
+.order-step:nth-child(3) { --step-at: 1.13s; }
+.order-step:nth-child(4) { --step-at: 1.6s; }
+@media (max-width: 860px) {
+  /* passos empilhados, sem linha: escalonamento curto */
+  .order-step:nth-child(1) { --step-at: 0s; }
+  .order-step:nth-child(2) { --step-at: 0.1s; }
+  .order-step:nth-child(3) { --step-at: 0.18s; }
+  .order-step:nth-child(4) { --step-at: 0.24s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js :is(.section-icon, .value__icon, .step__icon, .order-step__icon svg, .hero__icon) { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; transition: none; }
+  .js .hero__img .stitch { animation: fade 0.4s ease 0.4s both; }
+  .js [data-reveal-img] .stitch { clip-path: none; }
+  .js .order__steps[data-reveal-seq]::before { transform: none; }
+  .js .order__steps[data-reveal-seq] .order-step__icon,
+  .js .order__steps[data-reveal-seq] .order-step :is(h3, p) { transform: none; }
 }
