@@ -14,15 +14,15 @@ window.ACSA.config = {
     signature: 'A delicadeza está nos detalhes.',
     artisan: 'Juliana Menezes',
     description:
-      'Boutique feminina de vestidos confeccionados à mão por Juliana Menezes, bijuterias e acessórios escolhidos com cuidado.',
+      'Vestidos feitos à mão por Juliana Menezes, um a um. Bijuterias e acessórios escolhidos com o mesmo cuidado.',
     collectionLabel: 'Coleção 01',
   },
 
   contact: {
     // Somente números, com DDI e DDD. Ex.: "5511999999999"
-    whatsappNumber: '',
+    whatsappNumber: '555183308044',
     // Usuário sem o "@". Ex.: "acsa.boutique"
-    instagramUser: '',
+    instagramUser: 'jjulianamenezes',
     email: '',
     // Ex.: "Segunda a sexta, das 9h às 18h"
     serviceHours: '',
@@ -37,13 +37,15 @@ window.ACSA.config = {
     priceOnRequestLabel: 'Valor sob consulta',
     // Exibido quando a disponibilidade ainda não foi definida (availability: null)
     availabilityUnknownLabel: 'Disponibilidade a confirmar',
+    // false: a disponibilidade só aparece quando cadastrada no produto
+    showUnknownAvailability: false,
     // Quantidade máxima por item na sacola
     maxQuantityPerItem: 10,
     cartStorageKey: 'acsa:sacola:v1',
   },
 
-  // Quando true, os produtos marcados com demo: true recebem o selo "Exemplo".
-  demoMode: true,
+  // true exibe a etiqueta "exemplo" e avisos nas peças marcadas com demo: true.
+  demoMode: false,
 
   newsletter: {
     // URL que recebe um POST com o campo "email" (ex.: Formspree, RD Station,
@@ -63,6 +65,6 @@ window.ACSA.config = {
     },
   },
 
-  // Crédito das fotografias demonstrativas. Remova quando usar fotos próprias.
-  photoCredit: 'Fotografias demonstrativas: Unsplash',
+  // Crédito opcional exibido no rodapé (ex.: 'Fotografia: Nome do fotógrafo').
+  photoCredit: '',
 };

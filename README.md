@@ -3,9 +3,22 @@
 Site da ACSA: vestidos confeccionados à mão por Juliana Menezes, bijuterias e acessórios femininos.
 Feito em HTML5, CSS3 e JavaScript puro, sem frameworks, sem build e sem dependências.
 
-> **Estado atual:** catálogo **demonstrativo**. Nomes, descrições, tamanhos e fotografias dos produtos
-> servem para apresentar o layout. Nenhum preço, estoque, contato ou política foi inventado:
-> esses campos estão vazios e o site mostra "Valor sob consulta", "Disponibilidade a confirmar" ou "em breve".
+> **Antes de publicar:** os 14 produtos, as descrições, os tamanhos e as fotografias (Unsplash) ocupam o lugar das
+> peças reais. Nenhum preço, estoque, contato ou política foi inventado: esses campos estão vazios e o site mostra
+> "Valor sob consulta" ou "em breve" até serem preenchidos.
+
+## Direção de arte
+
+- **Conceito:** ateliê. A costura aparece sem ser dita — pesponto tracejado dentro das fotografias, etiqueta
+  costurada "feito à mão", linha de fio que se desenha sob a assinatura, divisórias em ponto corrido,
+  assinatura manuscrita de Juliana Menezes.
+- **Tipografia:** Bodoni Moda (títulos e logotipo), Jost (textos e interface), Pinyon Script (assinaturas).
+- **Movimento:** segue a filosofia de design engineering de Emil Kowalski (curvas ease-out fortes, saídas mais
+  rápidas que entradas, camadas com transições interrompíveis, coreografia não uniforme no hero, `:active` em
+  todo elemento pressionável).
+- **Mobile:** sem destaque cinza ao tocar, `:hover` apenas com mouse, inputs com 16px (sem zoom no iOS),
+  `touch-action: manipulation`, áreas seguras do iPhone (`viewport-fit=cover`), `100svh`/`100dvh`,
+  `overscroll-behavior: contain` nas camadas.
 
 ---
 
@@ -140,22 +153,25 @@ Edite **`js/products.js`**. Cada produto é um objeto da lista `products`:
 
 - `availability: 'esgotado'` desativa o botão de compra.
 - Para criar um tipo novo (ex.: "Lenços" em acessórios), adicione-o em `categories[].types`.
-- Quando todo o catálogo for real, defina `demoMode: false` em `config.js` para remover os selos e avisos.
+- `demoMode: true` em `config.js` exibe a etiqueta "exemplo" e avisos nas peças com `demo: true` (útil para homologação).
+- A disponibilidade só aparece quando preenchida. Para exibir "Disponibilidade a confirmar" nas peças sem esse dado,
+  use `showUnknownAvailability: true`.
+- Vestidos recebem automaticamente a etiqueta "feito à mão".
 - Os filtros de tipo e tamanho, as contagens ("6 peças") e a busca se atualizam sozinhos.
 
 ---
 
 ## 6. Substituir fotografias
 
-Todas as imagens atuais são **demonstrativas**, do [Unsplash](https://unsplash.com/license). Remova o crédito do rodapé
-(`photoCredit` em `config.js`) quando usar apenas fotos próprias.
+As imagens atuais vêm do [Unsplash](https://unsplash.com/license) (uso livre, sem atribuição obrigatória) e devem ser
+trocadas pelas fotos da ACSA. Para creditar um fotógrafo no rodapé, preencha `photoCredit` em `config.js`.
 
 | Uso                 | Proporção | Tamanho recomendado | Arquivo |
 |---------------------|-----------|---------------------|---------|
 | Hero                | 4:5       | 1200 × 1500         | `editorial/hero.webp` |
 | Categorias          | 3:4       | 800 × 1067          | `editorial/categoria-*.webp` (caminho em `products.js → categories`) |
 | Produtos            | 4:5       | 900 × 1125          | `produtos/<slug>-1.webp`, `-2.webp` |
-| Universo artesanal  | 3:4 e 1:1 | 800 × 1067 / 700 × 700 | `editorial/artesanal-*.webp` |
+| Ateliê              | 3:4 e 1:1 | 800 × 1067 / 800 × 800 / 700 × 700 | `editorial/artesanal-atelie.webp`, `atelie-costura.webp`, `artesanal-detalhe.webp` |
 | Bijuterias (seção)  | 4:5       | 900 × 1125          | `editorial/bijuterias-<tipo>.webp` |
 | Nossa essência      | 3:4 e 4:5 | 900 × 1200 / 700 × 875 | `editorial/essencia-*.webp` |
 | Instagram           | 1:1       | 600 × 600           | `instagram/ig-01…06.webp` |
@@ -221,19 +237,15 @@ ou migrar para uma plataforma de e-commerce. Não há garantia de posicionamento
 | Token            | Valor     | Uso |
 |------------------|-----------|-----|
 | `--white`        | `#FFFFFF` | Cor predominante |
-| `--rose`         | `#FCEFF1` | Faixa superior, newsletter, seleção, realces |
-| `--off`          | `#F5F1EF` | Seção artesanal, rodapé, fundo de imagens |
-| `--ink`          | `#222222` | Textos e botões |
-| `--muted`        | `#858080` | Elementos decorativos e textos grandes |
-| `--muted-strong` | `#6B6666` | Textos pequenos secundários |
+| `--rose`         | `#F7DFE4` | Faixa superior, bloco da Essência, abas ativas |
+| `--rose-soft`    | `#FCF1F3` | Hero, newsletter, realces |
+| `--rose-deep`    | `#E8C3CB` | Costuras, linhas, marca d'água do rodapé |
+| `--rose-ink`     | `#9A6372` | Palavras em itálico, assinatura, números |
+| `--off`          | `#F3EAE4` | Ateliê, rodapé, fundo das fotos |
+| `--ink`          | `#1E1A1B` | Textos e botões |
+| `--muted-strong` | `#675E60` | Textos secundários (contraste AA: 6,3:1 no branco) |
 
-`#858080` sobre branco tem contraste de cerca de 3,9:1, abaixo do mínimo WCAG AA (4,5:1) para texto pequeno.
-Por isso os textos pequenos usam a variação `--muted-strong`, mantendo o mesmo tom.
-
-Tipografia: **Cormorant Garamond** (títulos, frases, logotipo) e **DM Sans** (textos, navegação, botões, preços),
-carregadas do Google Fonts.
-
----
+Para trocar as cores, edite apenas esses tokens no início de `css/style.css`.
 
 ## 11. Acessibilidade e desempenho
 

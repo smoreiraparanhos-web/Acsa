@@ -71,7 +71,10 @@
     const handle = $('[data-insta-handle]');
     const cta = $('[data-insta-cta]');
     if (instagramUrl) {
-      handle.textContent = '@' + instagramUser;
+      if (handle) {
+        handle.textContent = '@' + instagramUser;
+        handle.hidden = false;
+      }
       cta.innerHTML = `<a class="btn btn--outline" href="${instagramUrl}" target="_blank" rel="noopener">${icon('instagram')} Seguir no Instagram</a>`;
       $$('[data-insta-grid] li').forEach((li) => {
         const img = li.querySelector('img');
@@ -89,22 +92,15 @@
     open(id) {
       const dlg = document.getElementById(id);
       if (!dlg || dlg.open) return dlg;
-      dlg.classList.remove('is-closing');
       dlg.showModal();
       document.body.classList.add('has-dialog');
       dlg.dispatchEvent(new CustomEvent('layer:open'));
       return dlg;
     },
+    // A saída é animada pelo CSS (transition + allow-discrete), sem temporizadores.
     close(dlg) {
-      if (!dlg || !dlg.open || dlg.classList.contains('is-closing')) return;
-      const done = () => {
-        dlg.classList.remove('is-closing');
-        dlg.close();
-        if (!$('dialog[open]')) document.body.classList.remove('has-dialog');
-      };
-      if (reducedMotion.matches) return done();
-      dlg.classList.add('is-closing');
-      setTimeout(done, 300);
+      if (!dlg || !dlg.open) return;
+      dlg.close();
     },
     closeAll() {
       $$('dialog[open]').forEach((d) => layers.close(d));
@@ -124,9 +120,8 @@
     });
 
     $$('dialog').forEach((dlg) => {
-      dlg.addEventListener('cancel', (e) => {
-        e.preventDefault();
-        layers.close(dlg);
+      dlg.addEventListener('close', () => {
+        if (!$('dialog[open]')) document.body.classList.remove('has-dialog');
       });
       // clique no fundo escurecido fecha a camada
       dlg.addEventListener('click', (e) => {
@@ -178,7 +173,8 @@
         <a class="card__media" href="${href}" tabindex="-1" aria-hidden="true">
           <img src="${esc(main.src)}" alt="" width="900" height="1125" loading="lazy" decoding="async">
           ${alt ? `<img src="${esc(alt.src)}" alt="" width="900" height="1125" loading="lazy" decoding="async">` : ''}
-          ${catalog.isDemo(p) ? '<span class="badge card__badge">Exemplo</span>' : ''}
+          ${p.category === 'vestidos' ? '<span class="label-tag label-tag--sm card__tag"><span class="label-tag__note">feito à mão</span></span>' : ''}
+          ${catalog.isDemo(p) ? '<span class="label-tag label-tag--sm card__tag"><span class="label-tag__note">exemplo</span></span>' : ''}
         </a>
         <div class="card__actions">
           <button type="button" data-quickview="${p.slug}" aria-label="Visualizar ${esc(p.name)}">Visualizar</button>
@@ -190,7 +186,7 @@
           <h3 class="card__name"><a href="${href}">${esc(p.name)}</a></h3>
           <div class="card__meta">
             <span class="card__price">${esc(catalog.formatPrice(p))}</span>
-            <span class="stock stock--${stock.tone}">${esc(stock.label)}</span>
+            ${stock.known ? `<span class="stock stock--${stock.tone}">${esc(stock.label)}</span>` : ''}
           </div>
         </div>
       </li>`;
@@ -310,14 +306,10 @@
   function addToBag(p, variant, qty, button) {
     cart.add(p.slug, variant, qty);
 
-    if (button) {
+    if (button && !button.classList.contains('is-added')) {
       const original = button.innerHTML;
-      button.classList.add('is-added');
-      button.innerHTML = `${icon('check', 16)} Adicionado`;
-      setTimeout(() => {
-        button.classList.remove('is-added');
-        button.innerHTML = original;
-      }, 1600);
+      swapLabel(button, `${icon('check', 16)} Adicionado`, true);
+      setTimeout(() => swapLabel(button, original, false), 1700);
     }
 
     const bag = $('.bag-btn');
@@ -329,47 +321,63 @@
     });
 
     const detail = variant ? ` · ${p.variants.name} ${variant}` : '';
-    toast(`<strong>${esc(p.name)}</strong>${esc(detail)} foi adicionado à sacola.`, {
+    toast(`<strong>${esc(p.name)}</strong>${esc(detail)} está na sua sacola.`, {
       label: 'Ver sacola',
       run: () => layers.open('cart'),
     });
+  }
+
+  /* Troca o rótulo do botão com um leve desfoque, que funde os dois estados */
+  function swapLabel(button, html, added) {
+    const apply = () => {
+      button.innerHTML = `<span class="btn__label">${html}</span>`;
+      button.classList.toggle('is-added', added);
+      requestAnimationFrame(() => button.classList.remove('is-swapping'));
+    };
+    if (reducedMotion.matches) return apply();
+    button.classList.add('is-swapping');
+    setTimeout(apply, 120);
   }
 
   /* Toast (popover no topo de qualquer camada) */
   const toastEl = $('[data-toast]');
   const supportsPopover = typeof toastEl.showPopover === 'function';
   let toastTimer;
+  if (!supportsPopover) toastEl.hidden = true;
+
+  const toastOpen = () => (supportsPopover ? toastEl.matches(':popover-open') : !toastEl.hidden);
 
   function toast(html, action) {
     clearTimeout(toastTimer);
+    // Se já estiver visível, só atualiza o conteúdo (sem reiniciar a entrada)
     toastEl.innerHTML = `<span class="toast__icon">${icon('check', 14)}</span><span>${html}</span>${
       action ? `<button type="button">${esc(action.label)}</button>` : ''
     }`;
     if (action) {
       $('button', toastEl).addEventListener('click', () => {
-        hideToast(true);
+        hideToast();
         action.run();
       });
     }
-    toastEl.classList.remove('is-hiding');
-    if (supportsPopover) {
-      if (toastEl.matches(':popover-open')) toastEl.hidePopover();
-      toastEl.showPopover();
-    } else toastEl.classList.add('no-popover');
-    toastEl.classList.add('is-visible');
-    toastTimer = setTimeout(() => hideToast(), 3600);
+    if (!toastOpen()) {
+      if (supportsPopover) toastEl.showPopover();
+      else toastEl.hidden = false;
+    }
+    toastTimer = setTimeout(hideToast, 3800);
   }
 
-  function hideToast(immediate) {
+  function hideToast() {
     clearTimeout(toastTimer);
-    const finish = () => {
-      toastEl.classList.remove('is-visible', 'is-hiding', 'no-popover');
-      if (supportsPopover && toastEl.matches(':popover-open')) toastEl.hidePopover();
-    };
-    if (immediate || reducedMotion.matches) return finish();
-    toastEl.classList.add('is-hiding');
-    setTimeout(finish, 300);
+    if (!toastOpen()) return;
+    if (supportsPopover) toastEl.hidePopover();
+    else toastEl.hidden = true;
   }
+
+  // Pausa o temporizador enquanto o cursor está sobre o aviso
+  toastEl.addEventListener('pointerenter', () => clearTimeout(toastTimer));
+  toastEl.addEventListener('pointerleave', () => {
+    if (toastOpen()) toastTimer = setTimeout(hideToast, 2000);
+  });
 
   /* =============================================================
      07. Visualização rápida
@@ -380,11 +388,16 @@
       <p class="product__cat">${esc(categoryLabel(p))}</p>
       <${headingTag} class="product__name">${esc(p.name)}</${headingTag}>
       <p class="product__price">${esc(catalog.formatPrice(p))}</p>
-      <p class="stock stock--${stock.tone} product__stock">${esc(stock.label)}</p>
+      ${stock.known ? `<p class="stock stock--${stock.tone} product__stock">${esc(stock.label)}</p>` : ''}
       <p class="product__desc">${esc(p.description)}</p>
       ${
+        p.category === 'vestidos'
+          ? '<p class="label-tag label-tag--sm product__handmade"><span class="label-tag__note">feito à mão, peça por peça</span></p>'
+          : ''
+      }
+      ${
         catalog.isDemo(p)
-          ? '<p class="demo-note"><span><strong>Produto demonstrativo.</strong> Fotos, descrição e opções serão substituídas pelas informações reais da ACSA.</span></p>'
+          ? '<p class="notice" style="margin-top:24px"><span><strong>Peça de exemplo.</strong> Fotos, descrição e opções serão substituídas pelas informações reais.</span></p>'
           : ''
       }`;
   }
@@ -457,9 +470,10 @@
       cartUI.view = 'items';
       body.innerHTML = `
         <div class="cart-empty">
-          <h3>Sua sacola está vazia</h3>
-          <p>Explore os vestidos feitos à mão e escolha suas peças.</p>
-          <a class="btn btn--primary" href="#/colecao/vestidos" data-close>Explorar vestidos</a>
+          <h3>Sua sacola ainda está vazia</h3>
+          <p class="signature">comece pelo detalhe</p>
+          <p>Cada vestido é feito à mão, sem pressa. Escolha o seu.</p>
+          <a class="btn btn--primary" href="#/colecao/vestidos" data-close>Conhecer os vestidos</a>
         </div>`;
       foot.innerHTML = '';
       return;
@@ -508,7 +522,7 @@
       ${
         url
           ? ''
-          : '<p class="demo-note checkout__warning"><span><strong>WhatsApp ainda não configurado.</strong> Informe o número em <code>js/config.js</code> para ativar o envio. Por enquanto, é possível copiar a mensagem.</span></p>'
+          : '<p class="notice checkout__warning"><span><strong>WhatsApp ainda não configurado.</strong> Informe o número em <code>js/config.js</code> para ativar o envio. Por enquanto, é possível copiar a mensagem.</span></p>'
       }
       <div class="checkout__actions">
         ${
@@ -561,7 +575,7 @@
         cart.remove(line.dataset.line);
         const next = $('[data-cart-remove], [data-close]', dlg);
         if (next) next.focus();
-        if (item) toast(`${esc(item.product.name)} foi removido da sacola.`);
+        if (item) toast(`${esc(item.product.name)} saiu da sacola.`);
         return;
       }
       if (e.target.closest('[data-checkout]')) {
@@ -702,7 +716,7 @@
       } else {
         history.replaceState(null, '', '#' + id);
         // aguarda o fechamento do menu mobile antes de rolar
-        setTimeout(() => scrollToAnchor(id), $('dialog[open]') ? 320 : 0);
+        requestAnimationFrame(() => scrollToAnchor(id));
       }
     });
   }
@@ -826,8 +840,8 @@
     if (category !== 'todos' && !cat) return renderNotFound();
     readCatalogState(category, params);
 
-    const title = cat ? cat.name : 'Catálogo';
-    const lead = cat ? cat.intro : 'Vestidos feitos à mão, bijuterias e acessórios da ACSA.';
+    const title = cat ? cat.name : 'Todas as peças';
+    const lead = cat ? cat.intro : 'Vestidos feitos à mão, bijuterias e acessórios escolhidos com o mesmo olhar.';
     setMeta(title, `${title} da ACSA. ${lead}`);
     setActiveNav(cat ? cat.id : '');
 
@@ -868,7 +882,7 @@
             <ul class="product-grid product-grid--3" data-catalog-grid></ul>
           </div>
         </div>
-        ${config.demoMode ? '<p class="demo-note" style="margin-top:56px"><span><strong>Catálogo demonstrativo.</strong> Produtos, valores, tamanhos e disponibilidade serão publicados com as informações reais da ACSA.</span></p>' : ''}
+        ${config.demoMode ? '<p class="notice" style="margin-top:56px"><span><strong>Catálogo de exemplo.</strong> Peças, valores e tamanhos serão substituídos pelas informações reais.</span></p>' : ''}
       </section>`;
 
     updateCatalog();
@@ -883,8 +897,8 @@
     else
       grid.innerHTML = `
         <li class="empty" style="grid-column:1/-1">
-          <h2>Nenhuma peça encontrada</h2>
-          <p>Ajuste a pesquisa ou os filtros para ver outras opções.</p>
+          <h2>Nada por aqui, ainda</h2>
+          <p>Ajuste a pesquisa ou os filtros para ver outras peças.</p>
           <button class="btn btn--outline" type="button" data-filter-clear>Limpar filtros</button>
         </li>`;
 
@@ -995,8 +1009,8 @@
               </details>
               ${
                 p.category === 'vestidos'
-                  ? `<details><summary>Feito à mão ${icon('plus', 16)}</summary>
-                      <div class="accordion__content"><p>Os vestidos da ACSA são confeccionados manualmente por ${esc(config.brand.artisan)}. Pequenas variações de acabamento fazem parte do trabalho artesanal.</p></div>
+                  ? `<details><summary>Do ateliê ${icon('plus', 16)}</summary>
+                      <div class="accordion__content"><p>Cada vestido é confeccionado à mão por ${esc(config.brand.artisan)}, do risco ao último ponto. Pequenas variações são a marca de uma peça que não saiu de uma linha de produção.</p></div>
                     </details>`
                   : ''
               }
@@ -1088,12 +1102,12 @@
       .map((c, i) => {
         const count = catalog.byCategory(c.id).length;
         return `
-        <li data-reveal style="--reveal-delay:${i * 0.12}s">
+        <li>
           <a class="category" href="#/colecao/${c.id}">
-            <figure class="category__media">
+            <figure class="category__media" data-reveal-img style="--reveal-delay:${[0, 0.12, 0.2][i] || 0}s">
               <img src="${esc(c.cover)}" alt="${esc(c.coverAlt)}" width="800" height="1067" loading="lazy" decoding="async">
             </figure>
-            <div class="category__info">
+            <div class="category__info" data-reveal style="--reveal-delay:${[0.25, 0.37, 0.45][i] || 0.3}s">
               <h3 class="category__name"><span class="category__num">0${i + 1}</span>${esc(c.name)}</h3>
               <span class="category__meta">${plural(count, 'peça', 'peças')} ${icon('arrow', 16)}</span>
             </div>
@@ -1105,10 +1119,18 @@
     // Vitrine
     const tabs = $$('[data-featured-tabs] [role="tab"]');
     const grid = $('[data-featured-grid]');
-    const showFeatured = (filter) => {
+    let swapTimer;
+    const showFeatured = (filter, animate) => {
       const featured = catalog.featured();
       const list = filter === 'todos' ? featured : catalog.byCategory(filter);
-      renderGrid(grid, list.slice(0, 8));
+      clearTimeout(swapTimer);
+      if (!animate || reducedMotion.matches) return renderGrid(grid, list.slice(0, 8));
+      // Troca de conteúdo no mesmo contêiner: sai, entra — sem escalonar os cards
+      grid.classList.add('is-swapping');
+      swapTimer = setTimeout(() => {
+        renderGrid(grid, list.slice(0, 8));
+        grid.classList.remove('is-swapping');
+      }, 200);
     };
     tabs.forEach((tab, i) => {
       tab.id = `ftab-${tab.dataset.filter}`;
@@ -1117,14 +1139,14 @@
     });
     grid.id = 'featured-panel';
     grid.setAttribute('role', 'tabpanel');
-    const select = (tab) => {
+    const select = (tab, animate = true) => {
       tabs.forEach((t) => {
         const on = t === tab;
         t.setAttribute('aria-selected', String(on));
         t.tabIndex = on ? 0 : -1;
       });
       grid.setAttribute('aria-labelledby', tab.id);
-      showFeatured(tab.dataset.filter);
+      showFeatured(tab.dataset.filter, animate);
     };
     tabs.forEach((tab, i) => {
       tab.addEventListener('click', () => select(tab));
@@ -1136,7 +1158,7 @@
         select(next);
       });
     });
-    select(tabs[0]);
+    select(tabs[0], false);
 
     // Bijuterias: lista tipográfica com troca de imagem
     const jewelry = catalog.getCategory('bijuterias');
@@ -1265,7 +1287,7 @@
   /* Entrada suave das seções */
   let revealObserver = null;
   function observeReveals(root) {
-    const items = $$('[data-reveal]:not(.is-visible)', root);
+    const items = $$('[data-reveal]:not(.is-visible), [data-reveal-img]:not(.is-visible)', root);
     if (!('IntersectionObserver' in window) || reducedMotion.matches) {
       items.forEach((el) => el.classList.add('is-visible'));
       return;
@@ -1280,7 +1302,7 @@
             }
           });
         },
-        { rootMargin: '0px 0px -8% 0px', threshold: 0.12 }
+        { rootMargin: '0px 0px -10% 0px', threshold: 0.08 }
       );
     }
     items.forEach((el) => revealObserver.observe(el));

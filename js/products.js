@@ -13,7 +13,7 @@
  *  price         número em reais (ex.: 289.9) ou null para "Valor sob consulta".
  *  availability  "disponivel" | "sob-encomenda" | "esgotado" | null (a confirmar).
  *  featured      true para aparecer na vitrine "Coleção em destaque".
- *  demo          true para exibir o selo "Exemplo" (quando config.demoMode = true).
+ *  demo          true para exibir a etiqueta "exemplo" (somente quando config.demoMode = true).
  *  images        lista de { src, alt }. A primeira é a foto principal; a segunda aparece no hover.
  *  description   texto curto da peça.
  *  details       lista de características (opcional).
@@ -31,7 +31,7 @@ window.ACSA = window.ACSA || {};
       id: 'vestidos',
       name: 'Vestidos',
       singular: 'Vestido',
-      intro: 'Modelos confeccionados à mão por Juliana Menezes, um a um.',
+      intro: 'Confeccionados à mão, um a um, do risco ao último ponto.',
       cover: 'assets/images/editorial/categoria-vestidos.webp',
       coverAlt: 'Mulher com vestido branco leve em dia ensolarado',
       types: [
@@ -44,7 +44,7 @@ window.ACSA = window.ACSA || {};
       id: 'bijuterias',
       name: 'Bijuterias',
       singular: 'Bijuteria',
-      intro: 'Brincos, colares, pulseiras e anéis para completar a composição.',
+      intro: 'Pequenos brilhos para acompanhar o vestido — sem roubar a cena.',
       cover: 'assets/images/editorial/categoria-bijuterias.webp',
       coverAlt: 'Colar delicado com pingente sobre camisa branca',
       types: [
@@ -59,7 +59,7 @@ window.ACSA = window.ACSA || {};
       id: 'acessorios',
       name: 'Acessórios',
       singular: 'Acessório',
-      intro: 'Bolsas e complementos que acompanham o seu dia.',
+      intro: 'Bolsas e complementos escolhidos com o mesmo olhar.',
       cover: 'assets/images/editorial/categoria-acessorios.webp',
       coverAlt: 'Mulher em vestido claro segurando uma bolsa de palha',
       types: [{ id: 'bolsas', name: 'Bolsas' }],
@@ -341,7 +341,9 @@ window.ACSA = window.ACSA || {};
       return this.hasPrice(p) ? money.format(p.price) : cfg.priceOnRequestLabel;
     },
     availability(p) {
-      return AVAILABILITY[p.availability] || { label: cfg.availabilityUnknownLabel, tone: 'muted', purchasable: true };
+      const known = AVAILABILITY[p.availability];
+      if (known) return { ...known, known: true };
+      return { label: cfg.availabilityUnknownLabel, tone: 'muted', purchasable: true, known: Boolean(cfg.showUnknownAvailability) };
     },
     isDemo: (p) => Boolean(ACSA.config.demoMode && p.demo),
   };
