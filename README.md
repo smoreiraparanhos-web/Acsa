@@ -9,16 +9,22 @@ Feito em HTML5, CSS3 e JavaScript puro, sem frameworks, sem build e sem dependê
 
 ## Direção de arte
 
-- **Conceito:** ateliê. A costura aparece sem ser dita — pesponto tracejado dentro das fotografias, etiqueta
-  costurada "feito à mão", linha de fio que se desenha sob a assinatura, divisórias em ponto corrido,
-  assinatura manuscrita de Juliana Menezes.
+- **Tema:** o ateliê de vestidos de Juliana Menezes. Seções: diferenciais, assinatura, vestidos em destaque,
+  como nasce um vestido (modelagem, corte, costura, acabamento), complementos, como encomendar, vitrine,
+  essência, dúvidas frequentes, Instagram e lista de novidades.
+- **Sem números soltos:** cada seção e cada etapa é identificada por um ícone delicado de traço fino
+  (agulha, tesoura, fita métrica, manequim, carretel, cabide…), definidos no sprite SVG no topo do `index.html`.
+- **Cores:** seções brancas e claras alternadas com rosa mais escuro (`--rose`) e destaques em `--berry`.
+- **Cabeçalho centralizado:** logotipo com a assinatura "ateliê de vestidos", navegação centralizada entre
+  costuras tracejadas e um cabeçalho compacto que desce ao rolar (telas grandes).
+- **Faixa superior animada:** uma agulha atravessa cada frase e "costura" o texto e o pesponto; as frases se
+  alternam a cada poucos segundos, pausam com o mouse em cima e respeitam o modo de movimento reduzido.
+  As frases ficam em `initAnnounce()`, no `js/main.js`.
 - **Tipografia:** Bodoni Moda (títulos e logotipo), Jost (textos e interface), Pinyon Script (assinaturas).
-- **Movimento:** segue a filosofia de design engineering de Emil Kowalski (curvas ease-out fortes, saídas mais
-  rápidas que entradas, camadas com transições interrompíveis, coreografia não uniforme no hero, `:active` em
-  todo elemento pressionável).
-- **Mobile:** sem destaque cinza ao tocar, `:hover` apenas com mouse, inputs com 16px (sem zoom no iOS),
-  `touch-action: manipulation`, áreas seguras do iPhone (`viewport-fit=cover`), `100svh`/`100dvh`,
-  `overscroll-behavior: contain` nas camadas.
+- **Movimento:** skills `animate`, `emil-design-eng` e `choreograph` (Emil Kowalski): curvas ease-out fortes,
+  saídas mais rápidas que entradas, camadas com transições interrompíveis, `:active` em todo elemento pressionável.
+- **Mobile:** skill `mobile-native` — sem destaque cinza ao tocar, `:hover` só com mouse, inputs com 16px,
+  áreas seguras do iPhone, `svh`/`dvh`, `overscroll-behavior: contain` nas camadas.
 
 ---
 
@@ -236,14 +242,16 @@ ou migrar para uma plataforma de e-commerce. Não há garantia de posicionamento
 
 | Token            | Valor     | Uso |
 |------------------|-----------|-----|
-| `--white`        | `#FFFFFF` | Cor predominante |
-| `--rose`         | `#F7DFE4` | Faixa superior, bloco da Essência, abas ativas |
-| `--rose-soft`    | `#FCF1F3` | Hero, newsletter, realces |
-| `--rose-deep`    | `#E8C3CB` | Costuras, linhas, marca d'água do rodapé |
-| `--rose-ink`     | `#9A6372` | Palavras em itálico, assinatura, números |
-| `--off`          | `#F3EAE4` | Ateliê, rodapé, fundo das fotos |
-| `--ink`          | `#1E1A1B` | Textos e botões |
-| `--muted-strong` | `#675E60` | Textos secundários (contraste AA: 6,3:1 no branco) |
+| `--white`        | `#FFFFFF` | Base das seções claras |
+| `--cream`        | `#FBF6F3` | Instagram, rodapé, fundo das fotos |
+| `--blush`        | `#F6DCE2` | Rosa claro: hero, ateliê, essência |
+| `--rose`         | `#EBC1CB` | Rosa mais escuro: faixa superior, assinatura, como encomendar, newsletter |
+| `--rose-line`    | `#D9A3B0` | Costuras tracejadas e bordas |
+| `--berry`        | `#8E4A5C` | Botões, ícones e palavras em itálico (6,4:1 no branco) |
+| `--berry-dark`   | `#7A3D4E` | Destaques sobre o rosa mais escuro (5:1) |
+| `--ink`          | `#2A1E22` | Textos |
+| `--muted-strong` | `#6E5A60` | Texto secundário nas seções claras |
+| `--on-rose`      | `#5E4A50` | Texto secundário sobre o rosa mais escuro |
 
 Para trocar as cores, edite apenas esses tokens no início de `css/style.css`.
 

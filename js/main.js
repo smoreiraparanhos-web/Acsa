@@ -67,6 +67,32 @@
     if (!items.length) items.push('<li><span>Canais de atendimento em breve.</span></li>');
     $('[data-footer-contact]').innerHTML = items.join('');
 
+    // Links diretos (cabeçalho, perguntas, como encomendar)
+    if (instagramUrl) {
+      $$('[data-insta-link]').forEach((a) => {
+        a.href = instagramUrl;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.hidden = false;
+      });
+    }
+    const waHello = whatsappLink('Olá! Gostaria de conversar com o ateliê sobre um vestido.');
+    if (waHello) {
+      $$('[data-wa-link]').forEach((a) => {
+        a.href = waHello;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.hidden = false;
+      });
+      const orderCta = $('[data-order-cta]');
+      if (orderCta) {
+        orderCta.insertAdjacentHTML(
+          'beforeend',
+          `<a class="btn btn--light" href="${waHello}" target="_blank" rel="noopener">${icon('whatsapp')} Falar com o ateliê</a>`
+        );
+      }
+    }
+
     // Instagram
     const handle = $('[data-insta-handle]');
     const cta = $('[data-insta-cta]');
@@ -135,9 +161,18 @@
      ============================================================= */
   function initHeader() {
     const header = $('.site-header');
+    const mini = $('[data-mini-header]');
+    const miniLinks = mini ? $$('a, button', mini) : [];
+    let miniOn = false;
     let ticking = false;
     const update = () => {
-      header.classList.toggle('is-scrolled', window.scrollY > 24);
+      const past = window.scrollY > header.offsetTop + header.offsetHeight + 40;
+      if (mini && past !== miniOn) {
+        miniOn = past;
+        mini.classList.toggle('is-visible', past);
+        mini.setAttribute('aria-hidden', String(!past));
+        miniLinks.forEach((el) => (el.tabIndex = past ? 0 : -1));
+      }
       ticking = false;
     };
     window.addEventListener(
@@ -470,9 +505,9 @@
       cartUI.view = 'items';
       body.innerHTML = `
         <div class="cart-empty">
+          ${icon('dressform', 34)}
           <h3>Sua sacola ainda está vazia</h3>
-          <p class="signature">comece pelo detalhe</p>
-          <p>Cada vestido é feito à mão, sem pressa. Escolha o seu.</p>
+          <p>Os vestidos do ateliê são costurados à mão, um a um. Escolha o seu para começar.</p>
           <a class="btn btn--primary" href="#/colecao/vestidos" data-close>Conhecer os vestidos</a>
         </div>`;
       foot.innerHTML = '';
@@ -815,7 +850,7 @@
               <div class="filter-options">
                 ${types
                   .map(
-                    (t) => `<label class="filter-check"><input type="checkbox" data-filter-type value="${t.id}" ${s.types.includes(t.id) ? 'checked' : ''}> ${esc(t.name)} <span class="count">${t.count}</span></label>`
+                    (t) => `<label class="filter-check"><input type="checkbox" data-filter-type value="${t.id}" ${s.types.includes(t.id) ? 'checked' : ''}> ${esc(t.name)}</label>`
                   )
                   .join('')}
               </div>
@@ -1097,24 +1132,9 @@
      12. Home, pesquisa, newsletter e animações
      ============================================================= */
   function renderHome() {
-    // Categorias
-    $('[data-category-grid]').innerHTML = catalog.categories
-      .map((c, i) => {
-        const count = catalog.byCategory(c.id).length;
-        return `
-        <li>
-          <a class="category" href="#/colecao/${c.id}">
-            <figure class="category__media" data-reveal-img style="--reveal-delay:${[0, 0.12, 0.2][i] || 0}s">
-              <img src="${esc(c.cover)}" alt="${esc(c.coverAlt)}" width="800" height="1067" loading="lazy" decoding="async">
-            </figure>
-            <div class="category__info" data-reveal style="--reveal-delay:${[0.25, 0.37, 0.45][i] || 0.3}s">
-              <h3 class="category__name"><span class="category__num">0${i + 1}</span>${esc(c.name)}</h3>
-              <span class="category__meta">${plural(count, 'peça', 'peças')} ${icon('arrow', 16)}</span>
-            </div>
-          </a>
-        </li>`;
-      })
-      .join('');
+    // Vestidos do ateliê: um destaque grande e quatro peças ao redor
+    const dressGrid = $('[data-dress-grid]');
+    if (dressGrid) renderGrid(dressGrid, catalog.byCategory('vestidos').slice(0, 5));
 
     // Vitrine
     const tabs = $$('[data-featured-tabs] [role="tab"]');
@@ -1160,34 +1180,94 @@
     });
     select(tabs[0], false);
 
-    // Bijuterias: lista tipográfica com troca de imagem
-    const jewelry = catalog.getCategory('bijuterias');
-    const stage = $('[data-jewelry-stage]');
-    $('[data-jewelry-list]').innerHTML = jewelry.types
-      .map((t) => {
-        const count = catalog.products.filter((p) => p.category === 'bijuterias' && p.type === t.id).length;
-        const img = $(`img[data-type="${t.id}"]`, stage);
-        return `
-        <li>
-          <a class="jewelry__link ${t.id === 'pulseiras' ? 'is-active' : ''}" href="#/colecao/bijuterias?tipo=${t.id}" data-jewelry-type="${t.id}">
-            ${img ? `<img class="jewelry__thumb" src="${img.getAttribute('src')}" alt="" width="56" height="56" loading="lazy">` : ''}
-            <span class="jewelry__name">${esc(t.name)}</span>
-            <span class="jewelry__count">${count ? plural(count, 'peça', 'peças') : 'em breve'}</span>
-            ${icon('arrow', 20)}
-          </a>
-        </li>`;
-      })
-      .join('');
+    // Complementos: lista com ícones delicados; a foto ao lado acompanha o item ativo
+    const stage = $('[data-complement-stage]');
+    const list = $('[data-complement-list]');
+    if (stage && list) {
+      const ICONS = { brincos: 'earring', colares: 'necklace', pulseiras: 'bracelet', aneis: 'ring', conjuntos: 'sparkle', bolsas: 'handbag' };
+      const items = [
+        ...catalog.getCategory('bijuterias').types.map((t) => ({ ...t, kind: 'Bijuteria', href: `#/colecao/bijuterias?tipo=${t.id}` })),
+        { id: 'bolsas', name: 'Bolsas', kind: 'Acessório', href: '#/colecao/acessorios' },
+      ];
+      list.innerHTML = items
+        .map((t) => {
+          const img = $(`img[data-type="${t.id}"]`, stage);
+          return `
+          <li>
+            <a class="complement-link ${t.id === 'pulseiras' ? 'is-active' : ''}" href="${t.href}" data-complement-type="${t.id}">
+              <span class="complement-link__icon">${icon(ICONS[t.id] || 'sparkle', 24)}</span>
+              ${img ? `<img class="complement-link__thumb" src="${img.getAttribute('src')}" alt="" width="56" height="56" loading="lazy">` : ''}
+              <span class="complement-link__name">${esc(t.name)}</span>
+              <span class="complement-link__kind">${esc(t.kind)}</span>
+              ${icon('arrow', 20)}
+            </a>
+          </li>`;
+        })
+        .join('');
 
-    const activate = (link) => {
-      const type = link.dataset.jewelryType;
-      $$('.jewelry__link').forEach((l) => l.classList.toggle('is-active', l === link));
-      $$('img', stage).forEach((img) => img.classList.toggle('is-active', img.dataset.type === type));
+      const activate = (link) => {
+        const type = link.dataset.complementType;
+        $$('.complement-link', list).forEach((l) => l.classList.toggle('is-active', l === link));
+        $$('img', stage).forEach((img) => img.classList.toggle('is-active', img.dataset.type === type));
+      };
+      $$('.complement-link', list).forEach((link) => {
+        link.addEventListener('mouseenter', () => activate(link));
+        link.addEventListener('focus', () => activate(link));
+      });
+    }
+  }
+
+  /* Faixa superior: cada frase é "costurada" por uma agulha (CSS); depois a próxima entra */
+  function initAnnounce() {
+    const line = $('.announce__line');
+    const text = $('[data-announce-text]');
+    if (!line || !text) return;
+    const PHRASES = [
+      { long: 'Vestidos costurados à mão no ateliê de Juliana Menezes', short: 'Vestidos costurados à mão' },
+      { long: 'Pedidos e dúvidas direto com o ateliê pelo WhatsApp', short: 'Pedidos direto pelo WhatsApp' },
+      { long: 'Bijuterias e acessórios para completar o seu vestido', short: 'Bijuterias e acessórios' },
+    ];
+    const narrow = window.matchMedia('(max-width: 600px)');
+    const HOLD = 5200;
+    const LEAVE = 280;
+    let index = 0;
+    let timer;
+    let paused = false;
+
+    const show = (i) => {
+      const phrase = PHRASES[i];
+      text.textContent = narrow.matches ? phrase.short : phrase.long;
+      line.classList.remove('is-sewing', 'is-leaving');
+      void line.offsetWidth; // reinicia a costura
+      line.classList.add('is-sewing');
     };
-    $$('.jewelry__link').forEach((link) => {
-      link.addEventListener('mouseenter', () => activate(link));
-      link.addEventListener('focus', () => activate(link));
+    const schedule = () => {
+      clearTimeout(timer);
+      if (paused || document.hidden) return;
+      timer = setTimeout(() => {
+        line.classList.add('is-leaving');
+        timer = setTimeout(() => {
+          index = (index + 1) % PHRASES.length;
+          show(index);
+          schedule();
+        }, LEAVE);
+      }, HOLD);
+    };
+
+    show(0);
+    schedule();
+    const bar = $('[data-announce]');
+    bar.addEventListener('pointerenter', () => {
+      paused = true;
+      clearTimeout(timer);
+      line.classList.remove('is-leaving');
     });
+    bar.addEventListener('pointerleave', () => {
+      paused = false;
+      schedule();
+    });
+    document.addEventListener('visibilitychange', schedule);
+    narrow.addEventListener('change', () => show(index));
   }
 
   function initSearch() {
@@ -1322,6 +1402,7 @@
     initCatalogEvents();
     initSearch();
     initNewsletter();
+    initAnnounce();
     renderHome();
     window.addEventListener('hashchange', route);
     route();

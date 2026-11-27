@@ -8,28 +8,51 @@
    · movimento reduzido mantém a opacidade e remove o deslocamento
    ================================================================= */
 
-/* ---------- Hero: coreografia de abertura (vista uma vez por visita) ----------
-   Elemento          Papel       Início   Duração  Movimento
-   Fotografia        Principal   0ms      1200ms   máscara de baixo para cima + 1.06→1
-   Linha 1 título    Principal   140ms    1000ms   fade + 36px
-   Linha 2 título    Principal   240ms    1000ms   fade + 36px
-   Linha 3 título    Principal   320ms    1000ms   fade + 36px
-   Eyebrow           Decoração   80ms     700ms    só opacidade
-   Texto/assinatura  Apoio       520ms    800ms    fade + 10px
-   Botões            Apoio       620ms    800ms    fade + 8px
-   Etiqueta/pesponto Decoração   950ms    700ms    só opacidade (pousa quando a foto assenta) */
-.js .hero__media { animation: maskUp 1.2s var(--ease-out) both; }
-.js .hero__media img { animation: settle 1.6s var(--ease-out) both; }
-.js .hero__line { animation: rise36 1s var(--ease-out) both; }
-.js .hero__line:nth-child(1) { animation-delay: 140ms; }
-.js .hero__line:nth-child(2) { animation-delay: 240ms; }
-.js .hero__line:nth-child(3) { animation-delay: 320ms; }
-.js .hero__eyebrow { animation: fade 0.7s ease 80ms both; }
-.js .hero__lead { animation: rise10 0.8s var(--ease-out) 520ms both; }
-.js .hero__signature { animation: rise10 0.8s var(--ease-out) 580ms both; }
-.js .hero__actions { animation: rise8 0.8s var(--ease-out) 640ms both; }
-.js .hero__tag, .js .hero__media .stitch { animation: fade 0.7s ease 950ms both; }
+/* ---------- Faixa superior: a agulha costura cada frase ----------
+   Portão (skill animate): vista a cada visita, decorativa, nunca disparada pelo usuário.
+   Finalidade: explicação/encanto — o texto "é costurado". Progresso constante → linear.
+   Elemento   Início  Duração  Movimento
+   Agulha     0ms     1600ms   atravessa a frase (translateX 0→100% da trilha), aparece e some nas pontas
+   Texto      0ms     1600ms   revelado atrás da agulha (clip-path)
+   Linha      0ms     1600ms   pesponto desenhado (scaleX, origem à esquerda)
+   Saída      —       280ms    opacidade, ease-out (mais rápida que a entrada) */
+.js .announce__line.is-sewing .announce__text { animation: sewText 1.6s linear both; }
+.js .announce__line.is-sewing .announce__thread { animation: sewThread 1.6s linear both; }
+.js .announce__line.is-sewing .announce__track { animation: sewTrack 1.6s linear both; }
+.js .announce__line.is-sewing .announce__needle { animation: sewNeedle 1.6s linear both; }
+.announce__line { transition: opacity 280ms var(--ease-out); }
+.announce__line.is-leaving { opacity: 0; }
+@keyframes sewText { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes sewThread { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes sewTrack { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes sewNeedle { 0% { opacity: 0; } 10% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
 
+/* ---------- Hero: coreografia de abertura (uma vez por visita) ----------
+   Elemento            Papel       Início   Duração  Movimento
+   Foto esquerda       Principal   0ms      1100ms   máscara de baixo para cima
+   Foto direita        Principal   120ms    1100ms   máscara de baixo para cima
+   Título, 1ª linha    Principal   300ms    1000ms   fade + 32px
+   Título, 2ª linha    Principal   390ms    1000ms   fade + 32px
+   Ícone, eyebrow      Decoração   180ms    700ms    só opacidade
+   Texto               Apoio       540ms    800ms    fade + 10px
+   Botões              Apoio       620ms    800ms    fade + 8px
+   Assinatura          Decoração   820ms    800ms    só opacidade
+   Etiqueta, pesponto  Decoração   1000ms   700ms    só opacidade (pousa quando as fotos assentam) */
+.js .hero__img { animation: maskUp 1.1s var(--ease-out) both; }
+.js .hero__img--right { animation-delay: 120ms; }
+.js .hero__img img { animation: settle 1.6s var(--ease-out) both; }
+.js .hero__img--right img { animation-delay: 120ms; }
+.js .hero__line { animation: rise32 1s var(--ease-out) both; }
+.js .hero__line:nth-child(1) { animation-delay: 300ms; }
+.js .hero__line:nth-child(2) { animation-delay: 390ms; }
+.js .hero__line:nth-child(3) { animation-delay: 460ms; }
+.js .hero__icon, .js .hero__text .eyebrow { animation: fade 0.7s ease 180ms both; }
+.js .hero__lead { animation: rise10 0.8s var(--ease-out) 540ms both; }
+.js .hero__actions { animation: rise8 0.8s var(--ease-out) 620ms both; }
+.js .hero__signature { animation: fade 0.8s ease 820ms both; }
+.js .hero__tag, .js .hero__img .stitch { animation: fade 0.7s ease 1000ms both; }
+
+@keyframes rise32 { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
 @keyframes maskUp { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes settle { from { transform: scale(1.06); } to { transform: none; } }
 @keyframes rise36 { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
@@ -123,10 +146,13 @@ dialog[open]::backdrop { opacity: 1; transition-duration: 400ms; }
 /* ---------- Movimento reduzido: sem deslocamento, opacidade preservada ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .hero__media, .js .hero__media img, .js .hero__line, .js .hero__lead, .js .hero__signature, .js .hero__actions {
-    animation: fade 0.4s ease both;
-  }
-  .js .hero__media { animation: none; }
+  .js .hero__img, .js .hero__img img { animation: none; }
+  .js .hero__line, .js .hero__lead, .js .hero__actions { animation: fade 0.4s ease both; }
+  .js .announce__line.is-sewing .announce__text { animation: fade 0.5s ease both; }
+  .js .announce__line.is-sewing .announce__thread, .js .announce__line.is-sewing .announce__track { animation: none; }
+  .js .announce__line.is-sewing .announce__needle { animation: none; opacity: 0; }
+  .mini-header, .mini-header.is-visible { transition: opacity 200ms ease, visibility 0s linear 200ms; transform: none; opacity: 0; }
+  .mini-header.is-visible { opacity: 1; transition: opacity 200ms ease, visibility 0s; }
   .js [data-reveal] { transform: none; transition: opacity 0.4s ease; }
   .js [data-reveal-img] img { clip-path: none; transform: none; opacity: 0; transition: opacity 0.4s ease; }
   .js [data-reveal-img].is-visible img { opacity: 1; }
@@ -139,7 +165,7 @@ dialog[open]::backdrop { opacity: 1; transition-duration: 400ms; }
     .sheet[open], .quickview[open], .search-dialog[open] { transform: none; opacity: 0; }
   }
   .view.is-entering { animation: fade 0.25s ease both; }
-  .card__media img, .category__media img, .insta__grid img, .jewelry__stage img { transition-property: opacity, filter; }
+  .card__media img, .insta__grid img, .complements__stage img { transition-property: opacity, filter; }
   .toast, .toast:not(:popover-open) { transform: translate(-50%, 0); }
   @starting-style { .toast:popover-open { transform: translate(-50%, 0); } }
   .bag-btn.is-bumped svg, .bag-btn__count.is-bumped, .variant__options.is-shaking { animation: none; }
